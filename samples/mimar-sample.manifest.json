@@ -1,0 +1,57 @@
+{
+  "name": "mimar-sample",
+  "original": true,
+  "description": "Neighbourhood Community Centre: ground plan, south elevation, section A-A",
+  "unit": "m",
+  "layers": [
+    "0",
+    "A-WALLS",
+    "A-DOORS",
+    "A-WINDOWS",
+    "A-DIMS",
+    "A-TEXT",
+    "A-AXES",
+    "A-FURNITURE",
+    "A-STAIRS",
+    "A-ROOF",
+    "A-FLOOR",
+    "A-SITE",
+    "A-LANDSCAPE",
+    "A-SECTION",
+    "A-ELEVATION",
+    "A-TITLE",
+    "S-COLUMNS",
+    "S-SLAB",
+    "S-FOUNDATION"
+  ],
+  "expect": {
+    "entities_min": 500,
+    "block_counts": {
+      "DOOR-L": 8,
+      "DOOR-R": 2,
+      "COLUMN": 12,
+      "TREE": 6,
+      "DESK": 12
+    },
+    "texts_contain": [
+      "المكتبة",
+      "Library",
+      "بهو المدخل",
+      "Entrance Hall",
+      "مركز الحيّ الثقافي",
+      "Section A-A",
+      "26.40"
+    ],
+    "semantic_layers": [
+      "A-WALLS",
+      "A-DOORS",
+      "A-WINDOWS",
+      "A-ROOF",
+      "S-COLUMNS",
+      "S-SLAB",
+      "S-FOUNDATION",
+      "A-STAIRS"
+    ]
+  },
+  "raw_entity_records": 460
+}

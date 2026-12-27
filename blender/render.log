@@ -1,0 +1,207 @@
+/home/hatch/workspace/dwg-android-app/blender/mimar_dxf_to_3d.py:88: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m.use_nodes = True
+/home/hatch/workspace/dwg-android-app/blender/mimar_dxf_to_3d.py:175: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world.use_nodes = True
+00:14.783  render           | Saved: '/home/hatch/workspace/dwg-android-app/blender/out/mimar-still.png'
+00:19.282  render           | Video append frame 1
+00:24.186  render           | Video append frame 2
+00:28.808  render           | Video append frame 3
+00:32.111  render           | Video append frame 4
+00:36.691  render           | Video append frame 5
+00:40.507  render           | Video append frame 6
+00:43.406  render           | Video append frame 7
+00:46.382  render           | Video append frame 8
+00:49.604  render           | Video append frame 9
+00:53.903  render           | Video append frame 10
+00:57.695  render           | Video append frame 11
+01:00.908  render           | Video append frame 12
+01:03.504  render           | Video append frame 13
+01:06.289  render           | Video append frame 14
+01:09.400  render           | Video append frame 15
+01:13.495  render           | Video append frame 16
+01:16.384  render           | Video append frame 17
+01:19.210  render           | Video append frame 18
+01:23.489  render           | Video append frame 19
+01:26.580  render           | Video append frame 20
+01:30.297  render           | Video append frame 21
+01:34.179  render           | Video append frame 22
+01:37.100  render           | Video append frame 23
+01:39.902  render           | Video append frame 24
+01:42.992  render           | Video append frame 25
+01:45.607  render           | Video append frame 26
+01:49.313  render           | Video append frame 27
+01:56.080  render           | Video append frame 28
+01:59.201  render           | Video append frame 29
+02:05.076  render           | Video append frame 30
+02:08.400  render           | Video append frame 31
+02:12.379  render           | Video append frame 32
+02:16.780  render           | Video append frame 33
+02:21.488  render           | Video append frame 34
+02:24.693  render           | Video append frame 35
+02:28.183  render           | Video append frame 36
+DXF_ENTITIES_BY_LAYER {'BLOCKS': 12, 'DETAIL': 200, 'DIMS': 12, 'DOORS': 6, 'GRID': 61, 'HATCH-GRADIENT': 1, 'HATCH-PATTERN': 4, 'HATCH-SOLID': 1, 'LEADERS': 1, 'NOTES': 2, 'TEXT-AR': 3, 'TEXT-FR': 2, 'WALLS': 4, 'WIPEOUT': 2}
+BUILT_OBJECTS 68
+PLAN_CENTRE 15.0 9.0 SPAN_M 30.0
+Info: Saved as "mimar-model.blend"
+SCENE_READY_SEC 1.91
+STILL_DONE_SEC 6.4
+VIDEO_DONE_SEC 141.23
+INFO Draco is available, use library at /home/hatch/workspace/tools/blender/blender-5.3.1-linux-x64/lib/libbf_intern_draco_bridge.so
+INFO MeshOptimizer is available, use library at /home/hatch/workspace/tools/blender/blender-5.3.1-linux-x64/lib/libbf_intern_meshopt_bridge.so
+10:53:03 | INFO: Starting glTF 2.0 export
+10:53:03 | INFO: Extracting primitive: Cube.068
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.007
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.008
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.009
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.010
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.011
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.012
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.013
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.014
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.015
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.016
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.017
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.018
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.019
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.020
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.021
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.022
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.023
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.024
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.025
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.026
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.027
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.028
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.029
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.030
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.031
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.032
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.033
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.034
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.035
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.036
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.037
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.038
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.039
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.040
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.041
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.042
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.043
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.044
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.045
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.046
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.047
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.048
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.049
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.050
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.051
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.052
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.053
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.054
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.055
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.056
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.057
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.058
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.059
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.060
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.061
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.062
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.063
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.064
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.065
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.066
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.067
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.069
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.001
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.002
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.003
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.004
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.005
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Extracting primitive: Cube.006
+10:53:04 | INFO: Primitives created: 1
+10:53:04 | INFO: Finished glTF 2.0 export in 0.9648807048797607 s
+
+Info: File exported successfully
+ALL_DONE_SEC 148.1
+OUTPUT mimar-model.blend 120285
+OUTPUT mimar-model.blend1 121522
+OUTPUT mimar-model.glb 108272
+OUTPUT mimar-model.mtl 792
+OUTPUT mimar-model.obj 70655
+OUTPUT mimar-orbit.mp4 242727
+OUTPUT mimar-still.png 178168
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:31:17)
+Writing to /home/hatch/workspace/dwg-android-app/blender/out/mimar-model.obj
+OBJ export of 'mimar-model.obj' took 69.06 ms
+
+Blender quit

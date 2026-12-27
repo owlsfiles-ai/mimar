@@ -1,0 +1,38 @@
+name: CI
+
+# يبني APK أندرويد ويشغّل اختبارات الوحدة (17 صنفًا) وفحص مفاتيح اللغات،
+# ويشغّل اختبارات نسخة الحاسوب. الأدوات تُجلب بنفس سكربت الغريب:
+# tools/setup-tools.sh — فنجاح CI دليل أن البناء المستقل يعمل من الصفر.
+# Builds the Android APK, runs the 17 unit-test classes and the language-key
+# check, and runs the desktop tests, using the same setup script a stranger
+# would use — so green CI proves the standalone build works from scratch.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch build tools (JDK17, Android SDK 35, kotlinc, JUnit)
+        run: bash tools/setup-tools.sh
+      - name: Build APK + unit tests + language keys
+        run: bash android/build-manual.sh
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: mimar-debug-apk
+          path: dist/mimar-0.9.0-debug.apk
+
+  desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Desktop tests (no Electron launch needed)
+        working-directory: desktop
+        run: npm test

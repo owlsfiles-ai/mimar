@@ -1,0 +1,8 @@
+{
+  global:
+    Java_com_owl_mimar_DwgNative_dwgToModelFile;
+    Java_com_owl_mimar_DwgNative_dwgToModelFileDiag;
+    Java_com_owl_mimar_DwgNative_setMemoryCapMb;
+  local:
+    *;
+};

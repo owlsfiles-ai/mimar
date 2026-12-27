@@ -1,0 +1,168 @@
+{
+  "sample": {
+    "file": "mimar-sample.dxf",
+    "entities": 444,
+    "prims": 518,
+    "segments": 2351,
+    "layers": 19,
+    "visibleLayers": 19,
+    "parseMs": 24,
+    "renderMs": 84.2,
+    "drawn": 526,
+    "scale": 21.39959919839679,
+    "unsupported": {},
+    "lang": "ar",
+    "dir": "rtl"
+  },
+  "zoomPan": {
+    "zoomFramesMs": [
+      0.5,
+      0,
+      0.1,
+      0.1,
+      0.2,
+      0.1,
+      0,
+      0.1,
+      0.1,
+      108.2,
+      0.1,
+      0.1,
+      0,
+      0.1,
+      0.1,
+      0.1,
+      0,
+      0.1,
+      0.1,
+      85.6,
+      0.1,
+      0,
+      0,
+      0
+    ],
+    "avgFrameMs": 8.16,
+    "maxFrameMs": 108.2,
+    "measureDiag": 59.36,
+    "scale": 171.19679358717445
+  },
+  "zoomOut": {
+    "zoomOutFramesMs": [
+      0.4,
+      0,
+      0,
+      0.1,
+      0.2,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      78.4,
+      0.1,
+      0.1,
+      0.1,
+      0,
+      0.1,
+      0.2,
+      0,
+      0.1,
+      0,
+      37.7,
+      0,
+      0.1,
+      0,
+      0.1
+    ],
+    "avgFrameMs": 4.92,
+    "maxFrameMs": 78.4,
+    "scaleBefore": 171.19679358717445,
+    "scale": 21.399599198396793
+  },
+  "layers": {
+    "toggled": "A-WALLS",
+    "visibleLayers": 18
+  },
+  "exports": {
+    "pngBytes": 323104,
+    "objBytes": 95619,
+    "glbBytes": 94004
+  },
+  "largeOpenMs": 1554,
+  "large": {
+    "file": "large-city.dxf",
+    "entities": 110787,
+    "prims": 110787,
+    "segments": 1478851,
+    "layers": 9,
+    "visibleLayers": 9,
+    "parseMs": 1195,
+    "renderMs": 98.5,
+    "drawn": 90307,
+    "scale": 0.29521875000000003,
+    "unsupported": {},
+    "lang": "ar",
+    "dir": "rtl"
+  },
+  "largePan": {
+    "frames": 60,
+    "avgMs": 0.17,
+    "p95Ms": 0.3,
+    "maxMs": 0.4,
+    "drawn": 90307
+  },
+  "largeZoom": {
+    "zoomFramesMs": [
+      0.2,
+      0.1,
+      0,
+      0.1,
+      0,
+      0,
+      0.1,
+      0,
+      0,
+      64.5,
+      0,
+      0,
+      0,
+      0.1,
+      0,
+      0,
+      0.1,
+      0.1,
+      0.1,
+      31.9,
+      0,
+      0,
+      0.1,
+      0.1
+    ],
+    "avgFrameMs": 4.06,
+    "maxFrameMs": 64.5,
+    "measureDiag": 3634.556,
+    "scale": 2.3617500000000007
+  },
+  "appMetrics": [
+    {
+      "type": "Browser",
+      "cpu": 0,
+      "memKB": 177784
+    },
+    {
+      "type": "GPU",
+      "cpu": 0,
+      "memKB": 73756
+    },
+    {
+      "type": "Utility",
+      "cpu": 0,
+      "memKB": 61988
+    },
+    {
+      "type": "Tab",
+      "cpu": 0,
+      "memKB": 389292
+    }
+  ],
+  "totalMemMB": 686
+}

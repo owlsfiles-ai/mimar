@@ -1,0 +1,8 @@
+# أدوات البناء المنزّلة محليًا (tools/setup-tools.sh) — لا تُرفع
+.tools/
+.native-work/
+android/build-manual/
+dist/
+desktop/dist/
+desktop/node_modules/
+*.keystore

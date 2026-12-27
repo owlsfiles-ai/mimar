@@ -1,0 +1,238 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package com.owl.mimar
+import org.junit.Assert.*
+import org.junit.Test
+class DxfTest {
+    @Test fun sampleParses() { val d = DxfParser.parse(TEST_DXF, "s")
+        assertTrue(d.entities.size >= 10); assertEquals(3, d.layers.size)
+        assertTrue(d.texts().any { it.text.contains("مجلس") }) }
+    @Test fun insertExpands() { val d = DxfParser.parse(TEST_DXF, "s")
+        assertTrue(d.entities.count { it.layer == "أبواب" } >= 4) }
+    @Test fun bounds() { val d = DxfParser.parse(TEST_DXF, "s")
+        assertEquals(0.0, d.bounds[0], 0.01); assertEquals(10.0, d.bounds[2], 0.01) }
+    @Test fun measureMath() { assertEquals(5.0, Pt(0.0,0.0).dist(Pt(3.0,4.0)), 1e-9) }
+    @Test fun dwgHonest() { try { DxfParser.parse("AC1032 binary", "x"); fail("must throw") }
+        catch (e: IllegalArgumentException) { assertEquals("DXF_IS_DWG", e.message) } }
+    @Test fun binaryDxfHonest() { try { DxfParser.parse("AutoCAD Binary DXF", "x"); fail("must throw") }
+        catch (e: IllegalArgumentException) { assertEquals("DXF_BINARY", e.message) } }
+    @Test fun mtextClean() { assertEquals("أهلا °", DxfParser.cleanText("{\\fArial;أهلا} %%d")) }
+    @Test fun skippedCounted() { val dxf = "0\nSECTION\n2\nENTITIES\n0\nHATCH\n8\n0\n0\nLINE\n8\n0\n10\n0\n20\n0\n11\n1\n21\n1\n0\nENDSEC\n0\nEOF\n"
+        val d = DxfParser.parse(dxf, "x"); assertEquals(1, d.skipped["HATCH"]); assertEquals(1, d.entities.size) }
+    @Test fun layerOff() { val dxf = "0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n0\nLAYER\n2\nخفية\n62\n-7\n70\n0\n0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nLINE\n8\nخفية\n10\n0\n20\n0\n11\n1\n21\n1\n0\nENDSEC\n0\nEOF\n"
+        assertEquals(false, DxfParser.parse(dxf, "x").layers["خفية"]) }
+    @Test fun blockBasePoint() { val dxf = "0\nSECTION\n2\nBLOCKS\n0\nBLOCK\n2\nB\n10\n100\n20\n100\n0\nLINE\n8\n0\n10\n100\n20\n100\n11\n101\n21\n100\n0\nENDBLK\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nINSERT\n8\n0\n2\nB\n10\n0\n20\n0\n0\nENDSEC\n0\nEOF\n"
+        val d = DxfParser.parse(dxf, "x"); val l = d.entities.filterIsInstance<LineE>().first()
+        assertEquals(0.0, l.a.x, 0.001); assertEquals(1.0, l.b.x, 0.001) }
+    @Test fun nanRejected() { val dxf = "0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\nNaN\n20\n0\n11\n1\n21\n1\n0\nLINE\n8\n0\n10\n0\n20\n0\n11\n1\n21\n1\n0\nENDSEC\n0\nEOF\n"
+        assertEquals(1, DxfParser.parse(dxf, "x").entities.size) }
+    @Test fun insertBombBounded() { val sb = StringBuilder("0\nSECTION\n2\nBLOCKS\n")
+        for (i in 0..7) { sb.append("0\nBLOCK\n2\nB$i\n10\n0\n20\n0\n")
+            repeat(10) { if (i < 7) sb.append("0\nINSERT\n8\n0\n2\nB${i+1}\n10\n0\n20\n0\n")
+                else sb.append("0\nLINE\n8\n0\n10\n0\n20\n0\n11\n1\n21\n1\n") }
+            sb.append("0\nENDBLK\n") }
+        sb.append("0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nINSERT\n8\n0\n2\nB0\n10\n0\n20\n0\n0\nENDSEC\n0\nEOF\n")
+        val d = DxfParser.parse(sb.toString(), "x")
+        assertTrue("entities=${d.entities.size}", d.entities.size <= DxfParser.MAX_ENTITIES) }
+    @Test fun arcKind() { val d = DxfParser.parse(TEST_DXF, "s")
+        assertTrue(d.entities.any { it.kind == "قوس" }); assertTrue(d.entities.any { it.kind == "دائرة" }) }
+    @Test fun overlayExportRoundTrip() { val dxf = overlayDxf(listOf(
+        Overlay("dim", listOf(Pt(0.0,0.0), Pt(3.0,4.0)), "5", 5.0),
+        Overlay("circle", listOf(Pt(1.0,1.0), Pt(3.0,1.0))),
+        Overlay("note", listOf(Pt(2.0,2.0)), "ملاحظة")))
+        val d = DxfParser.parse(dxf, "marks")
+        assertEquals(4, d.entities.size) // خط البعد + نص قيمته + دائرة + ملاحظة
+        assertTrue(d.texts().any { it.text == "ملاحظة" }) }
+    @Test fun areaMath() { val pts=listOf(Pt(0.0,0.0),Pt(4.0,0.0),Pt(4.0,3.0),Pt(0.0,3.0))
+        var a=0.0; for(i in pts.indices){val p=pts[i];val q=pts[(i+1)%pts.size];a+=p.x*q.y-q.x*p.y}
+        assertEquals(12.0, kotlin.math.abs(a)/2, 1e-9) }
+}
+
+/** مخطط اختبار صغير مضمّن (ليس عيّنة التطبيق؛ تلك في samples/mimar-sample.dxf). */
+val TEST_DXF = """
+0
+SECTION
+2
+TABLES
+0
+TABLE
+2
+LAYER
+0
+LAYER
+2
+جدران
+62
+7
+70
+0
+0
+LAYER
+2
+أبواب
+62
+4
+70
+0
+0
+LAYER
+2
+نصوص
+62
+2
+70
+0
+0
+ENDTAB
+0
+ENDSEC
+0
+SECTION
+2
+BLOCKS
+0
+BLOCK
+2
+باب
+0
+LINE
+8
+أبواب
+10
+0.0
+20
+0.0
+11
+0.9
+21
+0.0
+0
+ARC
+8
+أبواب
+10
+0.0
+20
+0.0
+40
+0.9
+50
+0.0
+51
+90.0
+0
+ENDBLK
+0
+ENDSEC
+0
+SECTION
+2
+ENTITIES
+0
+LWPOLYLINE
+8
+جدران
+70
+1
+10
+0.0
+20
+0.0
+10
+10.0
+20
+0.0
+10
+10.0
+20
+7.0
+10
+0.0
+20
+7.0
+0
+LINE
+8
+جدران
+10
+6.0
+20
+0.0
+11
+6.0
+21
+7.0
+0
+LINE
+8
+جدران
+10
+0.0
+20
+4.0
+11
+6.0
+21
+4.0
+0
+CIRCLE
+8
+جدران
+62
+3
+10
+8.0
+20
+3.5
+40
+1.2
+0
+INSERT
+8
+أبواب
+2
+باب
+10
+2.0
+20
+0.0
+0
+INSERT
+8
+أبواب
+2
+باب
+10
+6.0
+20
+5.0
+50
+90.0
+0
+TEXT
+8
+نصوص
+10
+1.0
+20
+5.5
+40
+0.45
+1
+مجلس
+0
+TEXT
+8
+نصوص
+10
+6.8
+20
+5.8
+40
+0.45
+1
+مطبخ
+0
+ENDSEC
+0
+EOF
+""".trimIndent()

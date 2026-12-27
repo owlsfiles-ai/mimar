@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مِعمار — Mi'mar CAD</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<!-- Title + menu bar (AutoCAD/LibreCAD pattern) -->
+<header id="titlebar">
+  <div class="brand"><span class="logo">🦉</span><span id="appName">مِعمار</span><span class="ver">CAD 0.2</span></div>
+  <nav id="menubar"></nav>
+  <span id="fileName" class="filename"></span>
+  <button id="btnTheme" class="tbtn" title="Theme / السمة">☀/☾</button>
+  <select id="langSel" class="tbtn" title="Language / اللغة"></select>
+</header>
+<!-- Ribbon: grouped tools with labels -->
+<div id="ribbon"></div>
+<div id="main">
+  <!-- Left tool palette -->
+  <aside id="palette"></aside>
+  <!-- Drawing area with rulers -->
+  <div id="canvasWrap">
+    <canvas id="rulerTop"></canvas>
+    <canvas id="rulerSide"></canvas>
+    <div id="rulerCorner"></div>
+    <canvas id="view"></canvas>
+    <div id="dropHint"></div>
+    <div id="measureLabel" hidden></div>
+    <div id="dynTip" hidden></div>
+  </div>
+  <!-- Right dock: layers / properties -->
+  <aside id="dock">
+    <div id="dockTabs">
+      <button data-tab="layers" class="dtab active"></button>
+      <button data-tab="props" class="dtab"></button>
+      <button data-tab="info" class="dtab"></button>
+    </div>
+    <section id="tab-layers" class="tabpage">
+      <div class="dock-tools">
+        <button id="btnAddLayer" class="sbtn"></button>
+        <button id="btnAllLayers" class="sbtn"></button>
+        <button id="btnNoLayers" class="sbtn"></button>
+        <button id="btnIsolate" class="sbtn"></button>
+      </div>
+      <input id="layerSearch" type="search">
+      <div id="layerHead"></div>
+      <div id="layerList"></div>
+      <div id="currentLayer"></div>
+    </section>
+    <section id="tab-props" class="tabpage" hidden>
+      <div id="propsBody"></div>
+    </section>
+    <section id="tab-info" class="tabpage" hidden>
+      <div id="infoBox"></div>
+    </section>
+  </aside>
+</div>
+<!-- Command line (AutoCAD pattern) -->
+<div id="cmdbar">
+  <span id="cmdPrompt"></span>
+  <input id="cmdInput" type="text" autocomplete="off" spellcheck="false">
+  <span id="cmdHint"></span>
+</div>
+<footer id="statusbar">
+  <span id="status"></span>
+  <span id="toggles"></span>
+  <span id="coords" dir="ltr"></span>
+</footer>
+<div id="toast" hidden></div>
+<script src="dxf.js"></script>
+<script src="i18n20.js"></script>
+<script src="geom.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

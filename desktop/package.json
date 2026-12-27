@@ -1,0 +1,82 @@
+{
+  "author": "Hamza (Mi'mar project)",
+  "build": {
+    "appId": "com.owl.mimar.desktop",
+    "files": [
+      "src/**",
+      "samples/mimar-sample.dxf",
+      "package.json",
+      "LICENSE",
+      "README.md"
+    ],
+    "linux": {
+      "artifactName": "Mimar-${version}-linux-${arch}.${ext}",
+      "category": "Graphics",
+      "target": [
+        "AppImage",
+        "tar.gz"
+      ],
+      "extraResources": [
+        {
+          "from": "tools/linux-x64/dwg2dxf",
+          "to": "tools/linux-x64/dwg2dxf"
+        }
+      ]
+    },
+    "mac": {
+      "artifactName": "Mimar-${version}-mac-${arch}.${ext}",
+      "category": "public.app-category.graphics-design",
+      "identity": null,
+      "target": [
+        "zip"
+      ]
+    },
+    "productName": "Mimar",
+    "win": {
+      "artifactName": "Mimar-${version}-win-${arch}.${ext}",
+      "target": [
+        "zip"
+      ],
+      "signAndEditExecutable": false,
+      "extraResources": [
+        {
+          "from": "tools/win-x64/dwg2dxf.exe",
+          "to": "tools/win-x64/dwg2dxf.exe"
+        }
+      ]
+    },
+    "fileAssociations": [
+      {
+        "ext": "dxf",
+        "name": "DXF drawing",
+        "description": "DXF drawing",
+        "role": "Viewer"
+      },
+      {
+        "ext": "dwg",
+        "name": "DWG drawing",
+        "description": "DWG drawing",
+        "role": "Viewer"
+      }
+    ],
+    "asarUnpack": [
+      "samples/**"
+    ]
+  },
+  "description": "Mi'mar CAD desktop — DXF/DWG editor (GPL-3.0-or-later)",
+  "devDependencies": {
+    "electron": "22.3.27",
+    "electron-builder": "24.13.3"
+  },
+  "license": "GPL-3.0-or-later",
+  "main": "src/main.js",
+  "name": "mimar-desktop",
+  "scripts": {
+    "dist:linux": "electron-builder --linux AppImage --x64",
+    "dist:mac": "electron-builder --mac zip --x64 --arm64",
+    "dist:win": "electron-builder --win zip --x64",
+    "start": "electron .",
+    "test": "node test/test.js"
+  },
+  "version": "0.2.0"
+}
