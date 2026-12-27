@@ -15,6 +15,7 @@ jobs:
         run: |
           set -e
           unzip -o mimar-publish-2026-12-27.zip -d .
+          mv .github/workflows/ci.yml .github/workflows/ci.yml.txt
           rm -f mimar-publish-2026-12-27.zip .github/workflows/extract.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
