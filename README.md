@@ -1,5 +1,14 @@
 # مِعمار Mi'mar CAD
 
+<!-- downloads:start -->
+## ⬇️ التحميل | Download
+
+- [mimar-0.10.0-debug.apk](https://github.com/owlsfiles-ai/mimar/releases/download/v0.2.0-beta/mimar-0.10.0-debug.apk)
+- [Mimar-0.2.0-win-x64.zip](https://github.com/owlsfiles-ai/mimar/releases/download/v0.2.0-beta/Mimar-0.2.0-win-x64.zip)
+- [صفحة الإصدارات | All releases](https://github.com/owlsfiles-ai/mimar/releases)
+<!-- downloads:end -->
+
+
 عارض ومحرّر علامات لمخططات CAD على أندرويد، حرّ ومفتوح المصدر
 **GPL-3.0-or-later** (انظر `LICENSE` و`NOTICE.md`).
 الإصدار الحالي **0.10.0** (versionCode 14، توقيع debug للتجربة).
