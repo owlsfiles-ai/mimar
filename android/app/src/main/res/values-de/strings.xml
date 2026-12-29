@@ -68,6 +68,7 @@
     <string name="set_magnifier">Lupe</string>
     <string name="set_keep">Bildschirm immer an</string>
     <string name="set_strong">Starklichtmodus</string>
+    <string name="set_numerals">Ziffern</string>
     <string name="set_precision">Genauigkeit</string>
     <string name="set_bg">Hintergrundfarbe</string>
     <string name="no_marks">Keine Marken</string>
@@ -262,4 +263,17 @@
     <string name="truncated_notice">⚠ An einer Sicherheitsgrenze abgeschnitten — fertiger Teil wird gezeigt</string>
     <string name="skip_limit_points">Punktgrenze überschritten</string>
     <string name="skip_limit_blocks">Blockgrenze überschritten</string>
+    <string name="ai_word">AI assistant</string>
+    <string name="ai_provider">Provider</string>
+    <string name="ai_base">API base URL</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_key">API key</string>
+    <string name="ai_ask">Ask / draw…</string>
+    <string name="ai_send">Send</string>
+    <string name="ai_apply">Apply actions</string>
+    <string name="ai_manual">Manual: prompt copied</string>
+    <string name="ai_paste">Paste reply</string>
+    <string name="ai_copy">Copy prompt</string>
+    <string name="ai_thinking">Thinking…</string>
+    <string name="ai_privacy">Nothing is sent until you press Send.</string>
 </resources>

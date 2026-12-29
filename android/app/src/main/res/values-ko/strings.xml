@@ -68,6 +68,7 @@
     <string name="set_magnifier">돋보기</string>
     <string name="set_keep">화면 항상 켜짐</string>
     <string name="set_strong">강한 빛 모드</string>
+    <string name="set_numerals">숫자</string>
     <string name="set_precision">정밀도</string>
     <string name="set_bg">배경색</string>
     <string name="no_marks">저장할 표시 없음</string>
@@ -262,4 +263,17 @@
     <string name="truncated_notice">⚠ 안전 한계에서 잘렸습니다 — 완료된 부분을 표시합니다</string>
     <string name="skip_limit_points">점 한계 초과</string>
     <string name="skip_limit_blocks">블록 한계 초과</string>
+    <string name="ai_word">AI assistant</string>
+    <string name="ai_provider">Provider</string>
+    <string name="ai_base">API base URL</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_key">API key</string>
+    <string name="ai_ask">Ask / draw…</string>
+    <string name="ai_send">Send</string>
+    <string name="ai_apply">Apply actions</string>
+    <string name="ai_manual">Manual: prompt copied</string>
+    <string name="ai_paste">Paste reply</string>
+    <string name="ai_copy">Copy prompt</string>
+    <string name="ai_thinking">Thinking…</string>
+    <string name="ai_privacy">Nothing is sent until you press Send.</string>
 </resources>

@@ -68,6 +68,7 @@
     <string name="set_magnifier">عدسة مكبرة</string>
     <string name="set_keep">الشاشة مشغلة دائمًا</string>
     <string name="set_strong">وضع الضوء القوي</string>
+    <string name="set_numerals">الأرقام</string>
     <string name="set_precision">الدقة</string>
     <string name="set_bg">لون الخلفية</string>
     <string name="no_marks">لا علامات للحفظ</string>
@@ -262,4 +263,17 @@
     <string name="truncated_notice">⚠ اقتُطع الرسم عند حد أمان — يُعرض الجزء المكتمل</string>
     <string name="skip_limit_points">تجاوز حد النقاط</string>
     <string name="skip_limit_blocks">تجاوز حد الكتل</string>
+    <string name="ai_word">مساعد الذكاء الاصطناعي</string>
+    <string name="ai_provider">المزوّد</string>
+    <string name="ai_base">عنوان API</string>
+    <string name="ai_model">النموذج</string>
+    <string name="ai_key">مفتاح API</string>
+    <string name="ai_ask">اسأل / ارسم… مثال: ارسم مستطيلًا 10×5 عند الأصل</string>
+    <string name="ai_send">إرسال</string>
+    <string name="ai_apply">تطبيق الإجراءات</string>
+    <string name="ai_manual">يدوي: نُسخ الموجّه — الصقه في أي محادثة ذكاء اصطناعي ثم الصق الرد هنا</string>
+    <string name="ai_paste">لصق الرد</string>
+    <string name="ai_copy">نسخ الموجّه</string>
+    <string name="ai_thinking">يفكر…</string>
+    <string name="ai_privacy">لا يُرسل شيء إلا عند الإرسال. الطرق المحلية/اليدوية بلا مفتاح.</string>
 </resources>

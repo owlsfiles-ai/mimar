@@ -96,3 +96,17 @@ background:#2a1408;color:#ffd9a0;border:1px solid var(--gold);border-radius:9px;
 html[data-theme=light]{--bg:#eef2ee;--canvas:#f7faf7;--panel:#e2eae2;--panel2:#d3dfd3;--panel3:#c2d4c2;
 --text:#14241a;--muted:#4c6355;--border:#a9bfae}
 html[data-theme=light] #cmdbar{background:#e6efe6}
+
+/* AI dock */
+#aiBox{padding:8px;display:flex;flex-direction:column;gap:6px}
+.ai-lab{font-size:11px;color:var(--muted);font-weight:700}
+.ai-in{width:100%;box-sizing:border-box;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px}
+.ai-row{display:flex;gap:6px;align-items:center}
+.ai-row .ai-in{flex:1}
+.ai-note{font-size:11px;color:var(--muted)}
+.ai-check{font-size:12px}
+#aiLog{display:flex;flex-direction:column;gap:6px;max-height:38vh;overflow:auto}
+.ai-msg{padding:7px 9px;border-radius:8px;white-space:pre-wrap;word-break:break-word;font-size:13px;background:var(--panel2)}
+.ai-msg.user{border-inline-start:3px solid var(--gold)}
+.ai-msg.assistant{border-inline-start:3px solid var(--teal,#2a9d8f)}
+#aiPending{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px}

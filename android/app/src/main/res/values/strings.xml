@@ -68,6 +68,7 @@
     <string name="set_magnifier">Magnifier</string>
     <string name="set_keep">Screen always on</string>
     <string name="set_strong">Strong light mode</string>
+    <string name="set_numerals">Numerals</string>
     <string name="set_precision">Precision</string>
     <string name="set_bg">Background color</string>
     <string name="no_marks">No marks to save</string>
@@ -262,4 +263,17 @@
     <string name="truncated_notice">⚠ Truncated at a safety limit — showing the part that completed</string>
     <string name="skip_limit_points">point limit exceeded</string>
     <string name="skip_limit_blocks">block limit exceeded</string>
+    <string name="ai_word">AI assistant</string>
+    <string name="ai_provider">Provider</string>
+    <string name="ai_base">API base URL</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_key">API key</string>
+    <string name="ai_ask">Ask / draw… e.g. draw a 10x5 rectangle at origin</string>
+    <string name="ai_send">Send</string>
+    <string name="ai_apply">Apply actions</string>
+    <string name="ai_manual">Manual: prompt copied — paste it into any AI chat, then paste the reply here</string>
+    <string name="ai_paste">Paste reply</string>
+    <string name="ai_copy">Copy prompt</string>
+    <string name="ai_thinking">Thinking…</string>
+    <string name="ai_privacy">Nothing is sent until you press Send. Local/manual routes need no key.</string>
 </resources>

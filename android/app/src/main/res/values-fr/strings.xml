@@ -68,6 +68,7 @@
     <string name="set_magnifier">Loupe</string>
     <string name="set_keep">Écran toujours allumé</string>
     <string name="set_strong">Mode forte lumière</string>
+    <string name="set_numerals">Chiffres</string>
     <string name="set_precision">Précision</string>
     <string name="set_bg">Couleur de fond</string>
     <string name="no_marks">Aucune marque</string>
@@ -262,4 +263,17 @@
     <string name="truncated_notice">⚠ Tronqué à une limite de sécurité — partie terminée affichée</string>
     <string name="skip_limit_points">limite de points dépassée</string>
     <string name="skip_limit_blocks">limite de blocs dépassée</string>
+    <string name="ai_word">AI assistant</string>
+    <string name="ai_provider">Provider</string>
+    <string name="ai_base">API base URL</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_key">API key</string>
+    <string name="ai_ask">Ask / draw…</string>
+    <string name="ai_send">Send</string>
+    <string name="ai_apply">Apply actions</string>
+    <string name="ai_manual">Manual: prompt copied</string>
+    <string name="ai_paste">Paste reply</string>
+    <string name="ai_copy">Copy prompt</string>
+    <string name="ai_thinking">Thinking…</string>
+    <string name="ai_privacy">Nothing is sent until you press Send.</string>
 </resources>

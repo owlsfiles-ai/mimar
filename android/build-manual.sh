@@ -26,7 +26,7 @@ echo "• تجميع المصادر…"
 "$KOTLINC" -cp "$AJAR" -d "$OUT/classes" app/src/main/java/com/owl/mimar/*.kt
 echo "• الاختبارات…"
 "$KOTLINC" -cp "$AJAR:$OUT/classes:$JUNIT:$HAMCREST" -d "$OUT/test-classes" app/src/test/java/com/owl/mimar/*.kt
-"$JAVA_HOME/bin/java" -Xmx256m -cp "$OUT/classes:$OUT/test-classes:$STD:$JUNIT:$HAMCREST" org.junit.runner.JUnitCore com.owl.mimar.DxfTest com.owl.mimar.EditTest com.owl.mimar.FeaturesTest com.owl.mimar.FixesTest com.owl.mimar.Dwg031Test com.owl.mimar.SafeInsetsTest com.owl.mimar.DwgModelTest com.owl.mimar.ArchiveGeomTest com.owl.mimar.StartupInsetsTest com.owl.mimar.Perf050Test com.owl.mimar.Pro060Test com.owl.mimar.Parity070Test com.owl.mimar.Worker071Test com.owl.mimar.Model3DTest com.owl.mimar.LangChoiceTest com.owl.mimar.SampleTest com.owl.mimar.Perf090Test com.owl.mimar.Library100Test
+"$JAVA_HOME/bin/java" -Xmx256m -cp "$OUT/classes:$OUT/test-classes:$STD:$JUNIT:$HAMCREST" org.junit.runner.JUnitCore com.owl.mimar.DxfTest com.owl.mimar.EditTest com.owl.mimar.FeaturesTest com.owl.mimar.FixesTest com.owl.mimar.Dwg031Test com.owl.mimar.SafeInsetsTest com.owl.mimar.DwgModelTest com.owl.mimar.ArchiveGeomTest com.owl.mimar.StartupInsetsTest com.owl.mimar.Perf050Test com.owl.mimar.Pro060Test com.owl.mimar.Parity070Test com.owl.mimar.Worker071Test com.owl.mimar.Model3DTest com.owl.mimar.LangChoiceTest com.owl.mimar.NumeralsTest com.owl.mimar.SampleTest com.owl.mimar.Perf090Test com.owl.mimar.Library100Test com.owl.mimar.AiTest
 echo "• فحص مفاتيح اللغات 20…"
 python3 - <<'PYEOF'
 import glob, re, sys
@@ -75,7 +75,7 @@ if [ ! -f "$KS" ]; then
     -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
 fi
 "$BT/apksigner" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
-  --out ../dist/mimar-0.10.0-debug.apk "$OUT/aligned.apk"
-"$BT/apksigner" verify ../dist/mimar-0.10.0-debug.apk
-"$BT/aapt2" dump badging ../dist/mimar-0.10.0-debug.apk | sed -n "1,5p"
-ls -l ../dist/mimar-0.10.0-debug.apk; sha256sum ../dist/mimar-0.10.0-debug.apk
+  --out ../dist/mimar-0.11.0-debug.apk "$OUT/aligned.apk"
+"$BT/apksigner" verify ../dist/mimar-0.11.0-debug.apk
+"$BT/aapt2" dump badging ../dist/mimar-0.11.0-debug.apk | sed -n "1,5p"
+ls -l ../dist/mimar-0.11.0-debug.apk; sha256sum ../dist/mimar-0.11.0-debug.apk

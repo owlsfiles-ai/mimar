@@ -68,6 +68,7 @@
     <string name="set_magnifier">放大鏡</string>
     <string name="set_keep">螢幕常亮</string>
     <string name="set_strong">強光模式</string>
+    <string name="set_numerals">數字</string>
     <string name="set_precision">精度</string>
     <string name="set_bg">背景顏色</string>
     <string name="no_marks">無標記可保存</string>
@@ -262,4 +263,17 @@
     <string name="truncated_notice">⚠ 已在安全上限處截斷 — 顯示已完成的部分</string>
     <string name="skip_limit_points">超出點數上限</string>
     <string name="skip_limit_blocks">超出圖塊數上限</string>
+    <string name="ai_word">AI assistant</string>
+    <string name="ai_provider">Provider</string>
+    <string name="ai_base">API base URL</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_key">API key</string>
+    <string name="ai_ask">Ask / draw…</string>
+    <string name="ai_send">Send</string>
+    <string name="ai_apply">Apply actions</string>
+    <string name="ai_manual">Manual: prompt copied</string>
+    <string name="ai_paste">Paste reply</string>
+    <string name="ai_copy">Copy prompt</string>
+    <string name="ai_thinking">Thinking…</string>
+    <string name="ai_privacy">Nothing is sent until you press Send.</string>
 </resources>

@@ -1,6 +1,9 @@
 'use strict';
 /* Mi'mar Desktop main process — GPL-3.0-or-later. */
-const { app, BrowserWindow, dialog, ipcMain, Menu } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage } = require('electron');
+const http = require('http');
+const https = require('https');
+const AI = require('./ai.js');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -113,6 +116,12 @@ async function runSelfTest() {
       JSON.stringify(metrics.offset.bbox) !== JSON.stringify([198, 198, 242, 227])) {
     throw new Error('OFFSET self-test failed: ' + JSON.stringify(metrics.offset));
   }
+  metrics.ai = await wc.executeJavaScript('window.__mimarTest.aiDemo()');
+  if (metrics.ai.applied !== 2 || metrics.ai.after !== metrics.ai.before + 2 ||
+      metrics.ai.restored !== metrics.ai.before || metrics.ai.providers < 12)
+    throw new Error('AI self-test failed: ' + JSON.stringify(metrics.ai));
+  await wc.executeJavaScript("document.querySelector('[data-tab=ai]').click()");
+  await wait(300); await shot('01c-ai.png');
   await wait(300); await shot('01b-editor.png');
   await wc.executeJavaScript('window.__mimarTest.fit()');
   // 2) zoom in x8 around centre, pan, measure two points
@@ -184,6 +193,103 @@ ipcMain.handle('sample', async () => {
   for (const p of candidates) if (fs.existsSync(p))
     return { name: 'mimar-sample.dxf', text: fs.readFileSync(p, 'utf8') };
   return { error: 'READ_FAILED', detail: 'sample not found' };
+});
+
+
+// ---------- AI: every access route, key never in renderer storage ----------
+// Config (provider/base/model) in userData/ai.json; the API key is
+// encrypted with Electron safeStorage (OS keychain) when available.
+// Environment overrides: MIMAR_AI_PROVIDER/BASE_URL/MODEL/API_KEY, or a
+// provider key already in the environment (OPENAI_API_KEY etc.).
+const ENV_KEYS = { openai:'OPENAI_API_KEY', anthropic:'ANTHROPIC_API_KEY',
+  gemini:'GEMINI_API_KEY', deepseek:'DEEPSEEK_API_KEY', groq:'GROQ_API_KEY',
+  openrouter:'OPENROUTER_API_KEY', mistral:'MISTRAL_API_KEY', xai:'XAI_API_KEY' };
+function aiConfigPath(){ return path.join(app.getPath('userData'), 'ai.json'); }
+function readAiConfig(){
+  let cfg = {};
+  try { cfg = JSON.parse(fs.readFileSync(aiConfigPath(), 'utf8')); } catch(e) {}
+  if (cfg.keyEnc && safeStorage.isEncryptionAvailable()) {
+    try { cfg.key = safeStorage.decryptString(Buffer.from(cfg.keyEnc, 'base64')); } catch(e) { cfg.key=''; }
+  }
+  delete cfg.keyEnc;
+  if (process.env.MIMAR_AI_PROVIDER) cfg.provider = process.env.MIMAR_AI_PROVIDER;
+  if (process.env.MIMAR_AI_BASE_URL) cfg.base = process.env.MIMAR_AI_BASE_URL;
+  if (process.env.MIMAR_AI_MODEL) cfg.model = process.env.MIMAR_AI_MODEL;
+  if (process.env.MIMAR_AI_API_KEY) cfg.key = process.env.MIMAR_AI_API_KEY;
+  else if (!cfg.key && cfg.provider && ENV_KEYS[cfg.provider] && process.env[ENV_KEYS[cfg.provider]])
+    cfg.key = process.env[ENV_KEYS[cfg.provider]];
+  return cfg;
+}
+function writeAiConfig(cfg){
+  const out = { provider: cfg.provider||'', base: cfg.base||'', model: cfg.model||'',
+    temperature: cfg.temperature };
+  if (cfg.key) {
+    if (safeStorage.isEncryptionAvailable())
+      out.keyEnc = safeStorage.encryptString(cfg.key).toString('base64');
+    else out.keyEnc = ''; // no keychain: keep key session-only, never plaintext on disk
+  }
+  fs.mkdirSync(path.dirname(aiConfigPath()), { recursive:true });
+  fs.writeFileSync(aiConfigPath(), JSON.stringify(out, null, 2), { mode:0o600 });
+}
+let sessionKey = ''; // fallback when no OS keychain is available
+function httpJson(req, timeoutMs){
+  return new Promise((resolve, reject) => {
+    let u; try { u = new URL(req.url); } catch(e){ return reject(new Error('BAD_URL')); }
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return reject(new Error('BAD_URL'));
+    const body = req.body ? JSON.stringify(req.body) : null;
+    const lib = u.protocol === 'https:' ? https : http;
+    const r = lib.request(u, { method: req.method || (body ? 'POST' : 'GET'),
+      headers: Object.assign({}, req.headers||{},
+        body ? { 'content-length': Buffer.byteLength(body) } : {}),
+      timeout: timeoutMs || 120000 }, (res) => {
+      let data=''; res.setEncoding('utf8');
+      res.on('data', c => { data += c; if (data.length > 8*1024*1024) r.destroy(new Error('RESPONSE_TOO_LARGE')); });
+      res.on('end', () => {
+        let json=null; try { json = JSON.parse(data); } catch(e) {}
+        if (res.statusCode >= 400)
+          return reject(new Error('HTTP_' + res.statusCode + ': ' +
+            ((json && json.error && (json.error.message||json.error)) || data.slice(0,300))));
+        if (!json) return reject(new Error('BAD_RESPONSE'));
+        resolve(json);
+      });
+    });
+    r.on('timeout', () => r.destroy(new Error('TIMEOUT')));
+    r.on('error', reject);
+    if (body) r.write(body);
+    r.end();
+  });
+}
+ipcMain.handle('ai-get-config', async () => {
+  const c = readAiConfig();
+  return { provider:c.provider||'', base:c.base||'', model:c.model||'',
+    temperature:c.temperature, hasKey: !!(c.key||sessionKey),
+    keyFromEnv: !!(process.env.MIMAR_AI_API_KEY ||
+      (c.provider && ENV_KEYS[c.provider] && process.env[ENV_KEYS[c.provider]])) };
+});
+ipcMain.handle('ai-set-config', async (_e, cfg) => {
+  const cur = readAiConfig();
+  const next = Object.assign({}, cur, cfg||{});
+  if (cfg && cfg.key) { next.key = cfg.key; sessionKey = cfg.key; }
+  if (cfg && cfg.clearKey) { next.key=''; sessionKey=''; }
+  writeAiConfig(next);
+  return { ok:true, hasKey: !!(next.key||sessionKey),
+    keyStored: !!(next.key && safeStorage.isEncryptionAvailable()) };
+});
+ipcMain.handle('ai-chat', async (_e, messages) => {
+  const cfg = readAiConfig();
+  if (!cfg.key && sessionKey) cfg.key = sessionKey;
+  const req = AI.buildRequest(cfg, Array.isArray(messages) ? messages.slice(-40) : []);
+  if (req.manual) return { manual:true };
+  const json = await httpJson(req);
+  return { text: AI.parseResponse(cfg, json) };
+});
+ipcMain.handle('ai-models', async () => {
+  const cfg = readAiConfig();
+  if (!cfg.key && sessionKey) cfg.key = sessionKey;
+  const req = AI.modelsRequest(cfg);
+  if (!req) return { models: [] };
+  const json = await httpJson(Object.assign({ method:'GET' }, req), 30000);
+  return { models: AI.parseModels(cfg, json).slice(0, 500) };
 });
 
 app.whenReady().then(createWindow);

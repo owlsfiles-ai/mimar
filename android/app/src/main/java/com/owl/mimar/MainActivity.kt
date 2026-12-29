@@ -18,6 +18,8 @@ class MainActivity : Activity() {
         // واليدوي المحفوظ يتقدّم. نطبّق دائمًا حتى لا تتسرّب لغة جهاز
         // غير مدعومة إلى اتجاه التخطيط أو تنسيق الأرقام.
         val saved = base.getSharedPreferences("mimar", MODE_PRIVATE).getString("lang", null)
+        Numerals.eastern = Numerals.resolve(
+            base.getSharedPreferences("mimar", MODE_PRIVATE).getString("numerals", null)) == Numerals.EASTERN
         val device = base.resources.configuration.locales.let { list ->
             (0 until list.size()).map { list[it].toLanguageTag() } }
         val code = LangChoice.resolve(saved, device)
@@ -28,7 +30,7 @@ class MainActivity : Activity() {
     fun S(name: String, vararg args: Any): String {
         val id = resources.getIdentifier(name, "string", packageName)
         val raw = if (id != 0) getString(id) else name
-        return if (args.isEmpty()) raw else String.format(java.util.Locale.getDefault(), raw, *args) }
+        return Numerals.apply(if (args.isEmpty()) raw else String.format(java.util.Locale.getDefault(), raw, *args)) }
     private val prefs get() = getSharedPreferences("mimar", MODE_PRIVATE)
     private lateinit var canvas: CadView
     private lateinit var canvas2: CadView
@@ -771,12 +773,85 @@ class MainActivity : Activity() {
         item(Icon.LAYOUTS, "layouts_word") { layoutsDialog() }
         item(Icon.PROPS, "properties") { propertiesDialog() }
         item(Icon.EXPORT, "export_word") { exportDialog() }
+        item(Icon.STAR, "ai_word") { aiDialog() }
         item(Icon.SETTINGS, "settings") { settingsDialog() }
         item(Icon.HELP, "help_word") { helpDialog() }
         item(Icon.FORMATS, "formats") { formatsDialog() }
         item(Icon.LANGUAGE, "language") { languageDialog() }
         dlg = AlertDialog.Builder(this).setTitle(S("title")).setView(dialogScroll(layout))
             .setNegativeButton(S("close"), null).create(); dlg.styled() }
+
+
+    // ---------- مساعد الذكاء الاصطناعي: كل الطرق ----------
+    private fun aiDialog() {
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL
+            setPadding(36, 12, 36, 12) }
+        fun label(t: String) = TextView(this).apply { text = t; textSize = 13f }
+        fun field(hint: String, value: String, password: Boolean = false) =
+            EditText(this).apply { this.hint = hint; setText(value); textSize = 14f
+                if (password) inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                    android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD }
+        val spinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+                AI_PROVIDERS.map { it.name }) }
+        val savedId = prefs.getString("ai_provider", "openai") ?: "openai"
+        spinner.setSelection(AI_PROVIDERS.indexOfFirst { it.id == savedId }.coerceAtLeast(0))
+        val baseF = field(S("ai_base"), prefs.getString("ai_base", "") ?: "")
+        val modelF = field(S("ai_model"), prefs.getString("ai_model", "") ?: "")
+        val keyF = field(S("ai_key"), prefs.getString("ai_key", "") ?: "", true)
+        val askF = field(S("ai_ask"), "")
+        val out = TextView(this).apply { textSize = 14f; setTextIsSelectable(true) }
+        var pending: List<AiAction> = emptyList()
+        val applyBtn = Button(this).apply { text = S("ai_apply"); isEnabled = false }
+        fun cfg(): AiConfig {
+            val p = AI_PROVIDERS[spinner.selectedItemPosition]
+            return AiConfig(p.id, baseF.text.toString().trim(),
+                modelF.text.toString().trim(), keyF.text.toString().trim()) }
+        fun saveCfg() { val c = cfg(); prefs.edit().putString("ai_provider", c.provider)
+            .putString("ai_base", c.base).putString("ai_model", c.model)
+            .putString("ai_key", c.key).apply() }
+        fun handleReply(text: String) {
+            val (reply, actions) = aiParseActions(text)
+            out.text = reply; pending = actions
+            applyBtn.isEnabled = actions.isNotEmpty()
+            if (actions.isNotEmpty()) out.text = reply + "\n\n(${actions.size})" }
+        fun contextText(): String {
+            val d = canvas.drawing ?: return ""
+            val layers = d.layers.keys.joinToString(", ")
+            return "[Drawing context] Entities: ${d.entities.size}; Layers: $layers" }
+        val sendBtn = Button(this).apply { text = S("ai_send"); setOnClickListener {
+            saveCfg(); val c = cfg(); val q = askF.text.toString().trim()
+            if (q.isBlank()) return@setOnClickListener
+            val msgs = listOf("system" to aiSystemPrompt(), "system" to contextText(), "user" to q)
+            if (aiProvider(c.provider).kind == "manual") {
+                val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("mimar-ai",
+                    msgs.joinToString("\n\n") { it.second }))
+                out.text = S("ai_manual"); return@setOnClickListener }
+            out.text = S("ai_thinking"); isEnabled = false
+            Thread {
+                val result = runCatching { aiChat(c, msgs) }
+                runOnUiThread { isEnabled = true
+                    result.onSuccess { handleReply(it) }
+                        .onFailure { out.text = it.message ?: it.toString() } }
+            }.start() } }
+        val pasteBtn = Button(this).apply { text = S("ai_paste"); setOnClickListener {
+            val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            val text = cm.primaryClip?.getItemAt(0)?.coerceToText(this@MainActivity)?.toString()
+            if (!text.isNullOrBlank()) handleReply(text) } }
+        applyBtn.setOnClickListener {
+            val overlays = aiActionsToOverlays(pending)
+            if (overlays.isNotEmpty()) { canvas.addOverlaysBatch(overlays); canvas.invalidate() }
+            pending = emptyList(); applyBtn.isEnabled = false }
+        layout.addView(label(S("ai_provider"))); layout.addView(spinner)
+        layout.addView(label(S("ai_base"))); layout.addView(baseF)
+        layout.addView(label(S("ai_model"))); layout.addView(modelF)
+        layout.addView(label(S("ai_key"))); layout.addView(keyF)
+        layout.addView(label(S("ai_privacy")))
+        layout.addView(askF); layout.addView(sendBtn)
+        layout.addView(pasteBtn); layout.addView(out); layout.addView(applyBtn)
+        AlertDialog.Builder(this).setTitle(S("ai_word")).setView(dialogScroll(layout))
+            .setNegativeButton(S("close"), null).create().styled() }
 
     private fun proDialog() {
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -823,7 +898,7 @@ class MainActivity : Activity() {
         item("volume_calc") {
             val area = canvas.selectedEnt?.let { entityArea(it) } ?: 0.0
             valueDialog(S("volume_calc"), S("depth_word"), "1") { depth ->
-                status.text = "V=${fmt(volumeFromArea(area, depth))}"
+                status.text = Numerals.apply("V=${fmt(volumeFromArea(area, depth))}")
                 toast(status.text.toString()) } }
         item("trim_extend") {
             valueDialog(S("trim_extend"), S("distance_word"), "1") { len ->
@@ -863,6 +938,7 @@ class MainActivity : Activity() {
         if (dual && canvas2.drawing == null) { openFile(8) } else if (dual) canvas2.post { canvas2.fit() }
         status.text = if (dual) S("dual_on") else S("dual_off") }
     private fun applySettings() {
+        Numerals.eastern = Numerals.resolve(prefs.getString("numerals", null)) == Numerals.EASTERN
         for (cv in listOf(canvas, canvas2)) {
             cv.snapOn = prefs.getBoolean("snap", true); cv.polarOn = prefs.getBoolean("polar", true)
             cv.snapOpts = SnapOptions(
@@ -946,6 +1022,11 @@ class MainActivity : Activity() {
         cycleRow(Icon.TARGET, "set_snap_tol",
             { S(listOf("tol_small", "tol_medium", "tol_large")[prefs.getInt("snap_tol", 1).coerceIn(0, 2)]) }) {
             prefs.edit().putInt("snap_tol", (prefs.getInt("snap_tol", 1) + 1) % 3).apply() }
+        // الأرقام: غربية 1234567890 أصلًا، وشرقية ١٢٣٤٥٦٧٨٩٠ باختيار صريح
+        cycleRow(Icon.DECIMAL, "set_numerals",
+            { if (Numerals.eastern) "١٢٣٤٥٦٧٨٩٠" else "1234567890" }) {
+            prefs.edit().putString("numerals",
+                if (Numerals.eastern) Numerals.WESTERN else Numerals.EASTERN).apply() }
         // اللغة: تلقائية (لغة الجهاز) افتراضيًا أو يدوية محفوظة
         val langSaved = prefs.getString("lang", null)
         val langPill = TextView(this).apply {
@@ -1136,7 +1217,7 @@ class MainActivity : Activity() {
                 else if (e.uri != "sample") { if (meta.isNotEmpty()) meta.append("  •  ")
                     meta.append(S("unknown_word")) }
                 if (meta.isNotEmpty()) metaRow.addView(TextView(this).apply {
-                    text = meta.toString(); textSize = 12f; setTextColor(Theme.muted)
+                    text = Numerals.apply(meta.toString()); textSize = 12f; setTextColor(Theme.muted)
                     setPadding(dp(8f), 0, 0, 0); maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END })
                 metaCol.addView(metaRow)

@@ -525,7 +525,7 @@ class CadView(ctx: android.content.Context, val onStatus: (String) -> Unit) : Vi
             prevFocusX = d.focusX; prevFocusY = d.focusY
             applyTransform(clampPan(t, currentBounds(), width, height)); return true } })
         .apply { isQuickScaleEnabled = true }
-    fun fmtP(v: Double) = "%.${precision}f".format(v)
+    fun fmtP(v: Double) = Numerals.apply("%.${precision}f".format(java.util.Locale.ROOT, v))
     fun currentEntities(): List<Ent> { val d = drawing ?: return emptyList()
         return if (paperSpace) d.paperEntities else d.entities }
     fun currentBounds(): DoubleArray { val d = drawing ?: return doubleArrayOf(0.0,0.0,100.0,100.0)

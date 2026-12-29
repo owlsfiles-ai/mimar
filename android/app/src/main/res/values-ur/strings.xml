@@ -68,6 +68,7 @@
     <string name="set_magnifier">عدسہ</string>
     <string name="set_keep">اسکرین ہمیشہ آن</string>
     <string name="set_strong">تیز روشنی موڈ</string>
+    <string name="set_numerals">اعداد</string>
     <string name="set_precision">درستگی</string>
     <string name="set_bg">پس منظر رنگ</string>
     <string name="no_marks">کوئی نشان نہیں</string>
@@ -262,4 +263,17 @@
     <string name="truncated_notice">⚠ حفاظتی حد پر کاٹا گیا — مکمل حصہ دکھایا جا رہا ہے</string>
     <string name="skip_limit_points">نقاط کی حد سے تجاوز</string>
     <string name="skip_limit_blocks">بلاکس کی حد سے تجاوز</string>
+    <string name="ai_word">AI assistant</string>
+    <string name="ai_provider">Provider</string>
+    <string name="ai_base">API base URL</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_key">API key</string>
+    <string name="ai_ask">Ask / draw…</string>
+    <string name="ai_send">Send</string>
+    <string name="ai_apply">Apply actions</string>
+    <string name="ai_manual">Manual: prompt copied</string>
+    <string name="ai_paste">Paste reply</string>
+    <string name="ai_copy">Copy prompt</string>
+    <string name="ai_thinking">Thinking…</string>
+    <string name="ai_privacy">Nothing is sent until you press Send.</string>
 </resources>

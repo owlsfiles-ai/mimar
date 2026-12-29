@@ -61,7 +61,7 @@ data class PointE(val p: Pt, override val layer: String, override val color: Int
     override val kind = "نقطة"; override fun bounds() = doubleArrayOf(p.x,p.y,p.x,p.y)
     override fun snaps() = listOf(p); override fun describe() = "نقطة (${fmt(p.x)}, ${fmt(p.y)})" }
 
-fun fmt(v: Double): String = if (abs(v) >= 1000 || (abs(v) < 0.01 && v != 0.0)) "%.3g".format(v) else "%.3f".format(v).trimEnd('0').trimEnd('.')
+fun fmt(v: Double): String = if (abs(v) >= 1000 || (abs(v) < 0.01 && v != 0.0)) "%.3g".format(java.util.Locale.ROOT, v) else "%.3f".format(java.util.Locale.ROOT, v).trimEnd('0').trimEnd('.')
 
 class Drawing(val entities: List<Ent>, val layers: Map<String, Boolean>, val skipped: Map<String, Int>,
               val name: String, val units: String = "", val layerColors: Map<String,Int> = emptyMap(),

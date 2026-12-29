@@ -28,7 +28,7 @@ ar:{app:'مِعمار',file:'ملف',edit:'تحرير',view:'عرض',draw:'رس�
  sel:'محدد',noSel:'لا تحديد — انقر كيانًا أو اسحب نافذة',type:'النوع',color:'اللون',
  length:'الطول',bbox:'الإطار',vertices:'الرؤوس',grid:'شبكة',snap:'تثبيت',ortho:'تعامد',polar:'قطبي',
  fileGroup:'ملف',drawGroup:'رسم',modGroup:'تعديل',viewGroup:'عرض',measGroup:'قياس',expGroup:'تصدير',
- newLayerName:'اسم الطبقة الجديدة:',textPrompt:'النص:',modified:'معدّل غير محفوظ'},
+ newLayerName:'اسم الطبقة الجديدة:',textPrompt:'النص:',modified:'معدّل غير محفوظ',ai:'الذكاء الاصطناعي'},
 en:{app:"Mi'mar",file:'File',edit:'Edit',view:'View',draw:'Draw',modify:'Modify',tools:'Tools',
  open:'Open…',newD:'New',sample:'Sample',saveDxf:'Save DXF',exportPng:'Export PNG',exportSvg:'Export SVG',
  undo:'Undo',redo:'Redo',del:'Delete',selAll:'Select all',selNone:'Clear selection',
@@ -52,7 +52,7 @@ en:{app:"Mi'mar",file:'File',edit:'Edit',view:'View',draw:'Draw',modify:'Modify'
  sel:'selected',noSel:'Nothing selected — click an entity or drag a window',type:'Type',color:'Color',
  length:'Length',bbox:'Bounding box',vertices:'Vertices',grid:'GRID',snap:'SNAP',ortho:'ORTHO',polar:'POLAR',
  fileGroup:'File',drawGroup:'Draw',modGroup:'Modify',viewGroup:'View',measGroup:'Measure',expGroup:'Export',
- newLayerName:'New layer name:',textPrompt:'Text:',modified:'modified, unsaved'}};
+ newLayerName:'New layer name:',textPrompt:'Text:',modified:'modified, unsaved',ai:'AI'}};
 const LANGS=[['auto','تلقائي / Auto'],['ar','العربية'],['en','English'],['fr','Français'],
  ['de','Deutsch'],['es','Español'],['ur','اردو'],['id','Bahasa Indonesia'],['fa','فارسی'],
  ['ps','پښتو'],['tr','Türkçe'],['pt','Português'],['zh-CN','简体中文'],['zh-TW','繁體中文'],
@@ -69,6 +69,8 @@ let lang=langPref==='auto'?autoLang():langPref;
 if(window.MIMAR_I18N20)for(const k in window.MIMAR_I18N20)
   I18N[k]=Object.assign({},I18N.en,window.MIMAR_I18N20[k]);
 let theme=localStorage.getItem('mimar-theme')||'dark';
+let numerals=window.MimarNumerals.resolve(localStorage.getItem('mimar-numerals'));
+const num=s=>window.MimarNumerals.convert(s,numerals==='eastern');
 document.documentElement.dataset.theme=theme;
 const t=k=>I18N[lang][k]||k;
 
@@ -116,7 +118,7 @@ const canvas=$('view'),ctx=canvas.getContext('2d');
 let W=0,H=0,DPR=1;
 const w2sx=x=>(x-view.cx)*view.scale+W/2, w2sy=y=>H/2-(y-view.cy)*view.scale;
 const s2wx=x=>(x-W/2)/view.scale+view.cx, s2wy=y=>view.cy-(y-H/2)/view.scale;
-function fmt(n){return Math.abs(n)>=10000?n.toFixed(0):Math.abs(n)>=100?n.toFixed(1):Math.abs(n)>=1?n.toFixed(3):n.toPrecision(3);}
+function fmt(n){return num(Math.abs(n)>=10000?n.toFixed(0):Math.abs(n)>=100?n.toFixed(1):Math.abs(n)>=1?n.toFixed(3):n.toPrecision(3));}
 function toast(msg,ms=5600){const el=$('toast');el.textContent=msg;el.hidden=false;
   clearTimeout(toast._h);toast._h=setTimeout(()=>el.hidden=true,ms);}
 function setPrompt(s){$('cmdPrompt').textContent=s||t('cmd');}
@@ -243,7 +245,7 @@ function buildChrome(){
 document.addEventListener('click',()=>document.querySelectorAll('.menu .drop').forEach(x=>x.hidden=true));
 document.querySelectorAll('.dtab').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.dtab').forEach(x=>x.classList.toggle('active',x===b));
-  for(const p of ['layers','props','info'])$('tab-'+p).hidden=p!==b.dataset.tab;});
+  for(const p of ['layers','props','info','ai'])$('tab-'+p).hidden=p!==b.dataset.tab;});
 function markTool(){ document.querySelectorAll('[data-act]').forEach(b=>
   b.classList.toggle('active',b.dataset.act===tool)); }
 function setTool(n){ tool=n;draft=[];measurePts=[];$('measureLabel').hidden=true;
@@ -268,7 +270,7 @@ function buildLayers(){
     row.innerHTML=`<button class="ic" data-a="vis" title="👁">${visible.has(L.name)?'👁':'—'}</button>`+
       `<span class="sw" style="background:${L.color}"></span>`+
       `<span class="nm" title="${L.name.replace(/"/g,'&quot;')}">${L.name.replace(/</g,'&lt;')}</span>`+
-      `<span class="ct">${L.count}</span>`+
+      `<span class="ct">${num(L.count)}</span>`+
       `<button class="ic" data-a="lock" style="opacity:${locked.has(L.name)?1:.35}">${locked.has(L.name)?'🔒':'🔓'}</button>`;
     row.onclick=e=>{ const a=e.target.dataset&&e.target.dataset.a;
       if(e.target.classList.contains('sw')){
@@ -310,7 +312,7 @@ function buildProps(){
   const kinds={};for(const p of sel)kinds[p.kind]=(kinds[p.kind]||0)+1;
   const layerOpts=model.layers.map(L=>`<option ${sel.every(p=>p.layer===L.name)?'selected':''}>${L.name.replace(/</g,'&lt;')}</option>`).join('');
   el.innerHTML=`<table>
-   <tr><td>${t('sel')}</td><td><b>${sel.length}</b> — ${Object.entries(kinds).map(([k,v])=>k+'×'+v).join(', ')}</td></tr>
+   <tr><td>${t('sel')}</td><td><b>${num(sel.length)}</b> — ${Object.entries(kinds).map(([k,v])=>k+'×'+num(v)).join(', ')}</td></tr>
    <tr><td>${t('layer')}</td><td><select id="propLayer">${layerOpts}</select></td></tr>
    <tr><td>${t('color')}</td><td><input type="color" id="propColor" value="${sel[0].color&&sel[0].color[0]==='#'?sel[0].color:'#ffffff'}"></td></tr>
    <tr><td>${t('length')}</td><td dir="ltr">${fmt(totLen)}</td></tr>
@@ -325,14 +327,14 @@ function buildProps(){
 function updateInfo(){
   if(!model){$('infoBox').textContent='';return;}
   const un=Object.entries(model.unsupported||{});
-  $('infoBox').textContent=`${fileName||t('newD')}\n${model.entityCount} ${t('entities')} · ${model.segments} ${t('segments')} · ${model.layers.length} ${t('layersN')}`+
-    (model.insunits!=null?`\n${t('units')}: ${model.insunits}`:'')+
-    (un.length?`\n${t('unsupported')}: `+un.map(([k,v])=>`${k}×${v}`).join(', '):'');
+  $('infoBox').textContent=`${fileName||t('newD')}\n${num(model.entityCount)} ${t('entities')} · ${num(model.segments)} ${t('segments')} · ${num(model.layers.length)} ${t('layersN')}`+
+    (model.insunits!=null?`\n${t('units')}: ${num(model.insunits)}`:'')+
+    (un.length?`\n${t('unsupported')}: `+un.map(([k,v])=>`${k}×${num(v)}`).join(', '):'');
 }
 function updateStatus(){
   if(!model){$('status').textContent=t('ready');return;}
-  $('status').textContent=`${model.entityCount} ${t('entities')} · ${model.segments} ${t('segments')} · `+
-    `${visible.size}/${model.layers.length} ${t('layersN')} · ${selection.size} ${t('sel')} · ${t('parse')} ${model.parseMs}ms · ${lastRenderMs.toFixed(1)}ms`;
+  $('status').textContent=`${num(model.entityCount)} ${t('entities')} · ${num(model.segments)} ${t('segments')} · `+
+    `${num(visible.size)}/${num(model.layers.length)} ${t('layersN')} · ${num(selection.size)} ${t('sel')} · ${t('parse')} ${num(model.parseMs)}ms · ${num(lastRenderMs.toFixed(1))}ms`;
 }
 
 // ---------- rendering (scene cache + overlays: grid, crosshair, snap, draft) ----------
@@ -530,7 +532,7 @@ function updateDynTip(cur){
   const a=draft[draft.length-1];
   const d=Math.hypot(cur[0]-a[0],cur[1]-a[1]);
   const ang=Math.atan2(cur[1]-a[1],cur[0]-a[0])*180/Math.PI;
-  el.textContent=`${fmt(d)} · ${ang.toFixed(1)}°`;
+  el.textContent=`${fmt(d)} · ${num(ang.toFixed(1))}°`;
   el.style.left=(mouse.x+26)+'px';el.style.top=(mouse.y+34)+'px';el.hidden=false;
 }
 function fitView(push){
@@ -693,7 +695,7 @@ function handlePoint(pt,shift){
         const dd=Math.hypot(b[0]-a[0],b[1]-a[1]);
         const ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
         const lab=$('measureLabel');
-        lab.textContent=`${t('dist')}: ${fmt(dd)} · ΔX ${fmt(b[0]-a[0])} · ΔY ${fmt(b[1]-a[1])} · ${ang.toFixed(1)}°`;
+        lab.textContent=`${t('dist')}: ${fmt(dd)} · ΔX ${fmt(b[0]-a[0])} · ΔY ${fmt(b[1]-a[1])} · ${num(ang.toFixed(1))}°`;
         lab.style.left=(w2sx((a[0]+b[0])/2)+22)+'px';lab.style.top=(w2sy((a[1]+b[1])/2)+22)+'px';
         lab.hidden=false;measurePts=[];
       } else setPrompt(t('measure')+' — '+t('pNext'));
@@ -947,7 +949,7 @@ async function exportGLB(directPath){
 function applyLang(){
   document.documentElement.lang=lang;
   document.documentElement.dir=RTL.has(lang)?'rtl':'ltr';
-  buildChrome();buildLayers();buildProps();updateInfo();updateStatus();updateFileName();
+  buildChrome();buildLayers();buildProps();updateInfo();updateStatus();updateFileName();if($('aiBox')&&$('aiBox').innerHTML)buildAi();
 }
 const langSel=$('langSel');
 langSel.innerHTML=LANGS.map(l=>`<option value="${l[0]}">${l[1]}</option>`).join('');
@@ -955,13 +957,162 @@ langSel.value=langPref;
 langSel.onchange=()=>{langPref=langSel.value;
   localStorage.setItem('mimar-lang',langPref);
   lang=langPref==='auto'?autoLang():langPref;applyLang();};
+const numSel=$('numSel');numSel.value=numerals;
+numSel.onchange=()=>{numerals=window.MimarNumerals.resolve(numSel.value);
+  localStorage.setItem('mimar-numerals',numerals);applyLang();bumpScene();requestRender();};
 $('btnTheme').onclick=()=>{theme=theme==='dark'?'light':'dark';
   document.documentElement.dataset.theme=theme;
   localStorage.setItem('mimar-theme',theme);bumpScene();requestRender();};
 
+
+// ---------- AI assistant (all routes: cloud API, local, custom, manual) ----------
+let aiHistory=[],aiPending=null,aiCfg=null;
+const AI_L={
+ ar:{provider:'المزوّد',base:'عنوان API',model:'النموذج',key:'مفتاح API',keySet:'المفتاح محفوظ مشفرًا — اتركه فارغًا للإبقاء عليه',keyEnv:'المفتاح من متغير بيئة',save:'حفظ',models:'جلب النماذج',ctx:'إرفاق ملخص المخطط',ask:'اسأل / ارسم… مثال: ارسم مستطيلًا 10×5 عند الأصل ودائرة نصف قطرها 2 في مركزه',send:'إرسال',audit:'تدقيق المخطط',apply:'تطبيق الإجراءات',discard:'تجاهل',copy:'نسخ الموجّه',paste:'لصق الرد',thinking:'يفكر…',applied:'طُبّق',actions:'إجراء مقترح — راجعه ثم طبّق (تراجع متاح)',manual:'الوضع اليدوي: انسخ الموجّه لأي محادثة ذكاء اصطناعي ثم الصق ردها هنا',err:'خطأ: ',savedCfg:'حُفظت إعدادات الذكاء الاصطناعي',noKey:'أدخل مفتاح API أو اختر مزوّدًا محليًا/يدويًا',privacy:'لا يُرسل شيء إلا عند الإرسال، وملخص المخطط فقط إن فعّلته. المفتاح يُحفظ مشفرًا بسلسلة مفاتيح النظام.'},
+ en:{provider:'Provider',base:'API base URL',model:'Model',key:'API key',keySet:'Key saved encrypted — leave blank to keep it',keyEnv:'Key from environment variable',save:'Save',models:'Fetch models',ctx:'Attach drawing summary',ask:'Ask / draw… e.g. draw a 10x5 rectangle at origin with a radius-2 circle at its centre',send:'Send',audit:'Audit drawing',apply:'Apply actions',discard:'Discard',copy:'Copy prompt',paste:'Paste reply',thinking:'Thinking…',applied:'Applied',actions:'proposed action(s) — review, then apply (undo available)',manual:'Manual mode: copy the prompt to any AI chat, then paste its reply here',err:'Error: ',savedCfg:'AI settings saved',noKey:'Enter an API key, or choose a local/manual provider',privacy:'Nothing is sent until you press Send, and only the drawing summary if enabled. The key is stored encrypted in the OS keychain.'}};
+const at=k=>(AI_L[lang]||AI_L.en)[k]||AI_L.en[k]||k;
+function aiContext(){
+  if(!model)return null;
+  const texts=model.prims.filter(p=>p.kind==='text').map(p=>p.text);
+  return window.MimarAI.contextText({file:fileName,entities:model.entityCount,
+    bounds:model.bounds?[model.bounds.minX,model.bounds.minY,model.bounds.maxX,model.bounds.maxY]:null,
+    layers:model.layers.map(l=>({name:l.name,count:l.count})),
+    selection:selection.size,texts});
+}
+function aiLog(role,text){
+  const log=$('aiLog');if(!log)return;
+  const d=document.createElement('div');d.className='ai-msg '+role;d.textContent=text;
+  log.appendChild(d);log.scrollTop=log.scrollHeight;
+}
+function ensureLayer(name,color){
+  let L=model.layers.find(l=>l.name===name);
+  if(!L){L={name,color:color||'#ffd166',visible:true,count:0};model.layers.push(L);visible.add(name);}
+  else if(color)L.color=color;
+  return L;
+}
+function applyAiActions(actions){
+  if(!actions||!actions.length)return 0;
+  pushUndo();let n=0;
+  for(const a of actions){
+    const layer=a.layer||currentLayer;
+    if(a.type==='layer'){ensureLayer(a.name,a.color);currentLayer=a.name;n++;continue;}
+    ensureLayer(layer);
+    const mk=(kind,pts,closed)=>({kind,pts,closed:!!closed,layer,color:layerColor(layer)});
+    if(a.type==='line')addPrim(mk('line',[a.from[0],a.from[1],0,a.to[0],a.to[1],0]));
+    else if(a.type==='rect')addPrim(mk('line',[a.from[0],a.from[1],0,a.to[0],a.from[1],0,a.to[0],a.to[1],0,a.from[0],a.to[1],0],true));
+    else if(a.type==='polyline'){const pts=[];for(const p of a.points)pts.push(p[0],p[1],0);addPrim(mk('line',pts,a.closed));}
+    else if(a.type==='circle'){const pts=[];for(let i=0;i<72;i++){const t2=i/72*2*Math.PI;pts.push(a.center[0]+a.radius*Math.cos(t2),a.center[1]+a.radius*Math.sin(t2),0);}addPrim(mk('line',pts,true));}
+    else if(a.type==='point')addPrim(mk('point',[a.at[0],a.at[1],0]));
+    else if(a.type==='text')addPrim({kind:'text',x:a.at[0],y:a.at[1],
+      h:a.height||Math.max((model.bounds.maxY-model.bounds.minY)/60,1),text:a.text,rot:0,layer,color:layerColor(layer)});
+    else continue;
+    n++;
+  }
+  afterEdit();buildLayers();fitView();return n;
+}
+function aiShowPending(parsed){
+  aiPending=parsed.actions.length?parsed.actions:null;
+  const bar=$('aiPending');
+  if(bar){bar.hidden=!aiPending;
+    if(aiPending)$('aiPendingTxt').textContent=num(aiPending.length)+' '+at('actions');}
+}
+function aiHandleReply(text){
+  const parsed=window.MimarAI.parseActions(text);
+  aiLog('assistant',parsed.reply);
+  aiHistory.push({role:'assistant',content:text});
+  aiShowPending(parsed);
+}
+async function aiSend(text){
+  const q=(text||$('aiInput').value).trim();if(!q)return;
+  $('aiInput').value='';aiLog('user',q);
+  const msgs=[{role:'system',content:window.MimarAI.systemPrompt(lang)}];
+  if($('aiCtx').checked){const c=aiContext();if(c)msgs.push({role:'system',content:c});}
+  msgs.push(...aiHistory.slice(-12),{role:'user',content:q});
+  aiHistory.push({role:'user',content:q});
+  const prov=window.MimarAI.provider($('aiProvider').value);
+  if(prov.kind==='manual'){
+    const prompt=msgs.map(m=>m.content).join('\n\n');
+    try{await navigator.clipboard.writeText(prompt);}catch(e){}
+    aiLog('assistant',at('manual'));return;
+  }
+  aiLog('assistant',at('thinking'));
+  try{
+    const r=await window.mimar.aiChat(msgs);
+    const log=$('aiLog');log.lastChild.remove();
+    if(r.manual){aiLog('assistant',at('manual'));return;}
+    aiHandleReply(r.text);
+  }catch(e){
+    const log=$('aiLog');if(log.lastChild)log.lastChild.remove();
+    aiLog('assistant',at('err')+(e.message||e));
+  }
+}
+async function buildAi(){
+  const box=$('aiBox');if(!box||!window.MimarAI)return;
+  if(!aiCfg){try{aiCfg=await window.mimar.aiGetConfig();}catch(e){aiCfg={};}}
+  const provs=window.MimarAI.PROVIDERS;
+  box.innerHTML=`
+   <label class="ai-lab">${at('provider')}</label>
+   <select id="aiProvider" class="ai-in">${provs.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select>
+   <label class="ai-lab">${at('base')}</label><input id="aiBase" class="ai-in" dir="ltr">
+   <label class="ai-lab">${at('model')}</label>
+   <div class="ai-row"><input id="aiModel" class="ai-in" dir="ltr" list="aiModelList"><datalist id="aiModelList"></datalist>
+   <button id="aiModels" class="sbtn">${at('models')}</button></div>
+   <label class="ai-lab">${at('key')}</label><input id="aiKey" class="ai-in" type="password" dir="ltr" autocomplete="off">
+   <div class="ai-note" id="aiKeyNote"></div>
+   <div class="ai-row"><button id="aiSave" class="sbtn">${at('save')}</button>
+   <label class="ai-check"><input type="checkbox" id="aiCtx" checked> ${at('ctx')}</label></div>
+   <div class="ai-note">${at('privacy')}</div>
+   <div id="aiLog"></div>
+   <div id="aiPending" hidden><span id="aiPendingTxt"></span>
+     <button id="aiApply" class="sbtn">${at('apply')}</button>
+     <button id="aiDiscard" class="sbtn">${at('discard')}</button></div>
+   <textarea id="aiInput" class="ai-in" rows="3" placeholder="${at('ask')}"></textarea>
+   <div class="ai-row"><button id="aiSend" class="sbtn">${at('send')}</button>
+   <button id="aiAudit" class="sbtn">${at('audit')}</button>
+   <button id="aiCopy" class="sbtn">${at('copy')}</button>
+   <button id="aiPaste" class="sbtn">${at('paste')}</button></div>`;
+  const sel=$('aiProvider');
+  sel.value=aiCfg.provider||'openai';
+  const fill=()=>{const p=window.MimarAI.provider(sel.value);
+    $('aiBase').value=aiCfg.base&&sel.value===aiCfg.provider?aiCfg.base:p.base;
+    $('aiModel').value=aiCfg.model&&sel.value===aiCfg.provider?aiCfg.model:p.model;
+    $('aiKey').placeholder=p.key?'sk-…':'';$('aiKey').disabled=!p.key&&sel.value!=='custom';
+    $('aiKeyNote').textContent=aiCfg.keyFromEnv?at('keyEnv'):aiCfg.hasKey?at('keySet'):'';};
+  sel.onchange=fill;fill();
+  const save=async()=>{const cfg={provider:sel.value,base:$('aiBase').value.trim(),
+      model:$('aiModel').value.trim()};
+    const k=$('aiKey').value.trim();if(k)cfg.key=k;
+    aiCfg=Object.assign({},aiCfg,cfg,await window.mimar.aiSetConfig(cfg));
+    $('aiKey').value='';fill();toast(at('savedCfg'));};
+  $('aiSave').onclick=save;
+  $('aiModels').onclick=async()=>{await save();
+    try{const r=await window.mimar.aiModels();
+      $('aiModelList').innerHTML=r.models.map(m=>`<option value="${m}">`).join('');
+      if(r.models.length&&!$('aiModel').value)$('aiModel').value=r.models[0];
+      toast(num(r.models.length)+' '+at('model'));
+    }catch(e){toast(at('err')+(e.message||e));}};
+  $('aiSend').onclick=async()=>{await save();aiSend();};
+  $('aiInput').addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('aiSend').click();}});
+  $('aiAudit').onclick=async()=>{await save();
+    aiSend(lang==='ar'?'دقّق هذا المخطط: الطبقات، النصوص، أي نقص أو تعارض ظاهر، واقترح إصلاحات دون رسم إلا إن طلبت.'
+      :'Audit this drawing: layers, texts, visible gaps or conflicts; suggest fixes, draw nothing unless asked.');};
+  $('aiCopy').onclick=async()=>{
+    const msgs=[window.MimarAI.systemPrompt(lang)];
+    if($('aiCtx').checked){const c=aiContext();if(c)msgs.push(c);}
+    const q=$('aiInput').value.trim();if(q)msgs.push(q);
+    try{await navigator.clipboard.writeText(msgs.join('\n\n'));toast(at('copy')+' ✓');}catch(e){toast(at('err')+e.message);}};
+  $('aiPaste').onclick=async()=>{
+    try{const text=await navigator.clipboard.readText();
+      if(text)aiHandleReply(text);}catch(e){toast(at('err')+(e.message||e));}};
+  $('aiApply').onclick=()=>{const n=applyAiActions(aiPending||[]);
+    aiLog('assistant',at('applied')+': '+num(n));aiShowPending({actions:[]});};
+  $('aiDiscard').onclick=()=>aiShowPending({actions:[]});
+}
+
 // ---------- init: new empty drawing so tools work immediately ----------
 model=emptyModel();visible=new Set(['0']);
-applyLang();resize();rebuildVisible();buildLayers();buildProps();buildSnapIndex();
+applyLang();buildAi();resize();rebuildVisible();buildLayers();buildProps();buildSnapIndex();
 fitView();updateInfo();updateFileName();
 
 // ---------- self-test API ----------
@@ -970,7 +1121,7 @@ window.__mimarTest={
     segments:model?model.segments:0,layers:model?model.layers.length:0,
     visibleLayers:visible.size,parseMs:model?model.parseMs:null,
     renderMs:+lastRenderMs.toFixed(2),drawn:lastDrawn,scale:view.scale,
-    unsupported:model?model.unsupported:{},lang,dir:document.documentElement.dir,
+    unsupported:model?model.unsupported:{},lang,numerals,dir:document.documentElement.dir,
     tool,selection:selection.size,dirty}),
   openText:(n,txt)=>{openText(n,txt);return window.__mimarTest.state();},
   fit:()=>fitView(),
@@ -1037,6 +1188,11 @@ window.__mimarTest={
     rebuildVisible();buildLayers();render();
     return{toggled:L.name,visibleLayers:visible.size};
   },
+  aiDemo:()=>{const before=model.prims.length;
+    const parsed=window.MimarAI.parseActions('```json\n{"reply":"ok","actions":[{"type":"rect","from":[300,300],"to":[310,305],"layer":"AI"},{"type":"circle","center":[305,302.5],"radius":2},{"type":"bogus"}]}\n```');
+    const n=applyAiActions(parsed.actions);
+    const after=model.prims.length;ACTIONS.undo.fn();
+    return{before,after,applied:n,restored:model.prims.length,providers:window.MimarAI.PROVIDERS.length};},
   exportAll:async(dir)=>{
     const sep=dir.includes('\\')?'\\':'/';
     return{pngBytes:await exportPNG(dir+sep+'export.png'),

@@ -1,14 +1,5 @@
 # مِعمار Mi'mar CAD
 
-<!-- downloads:start -->
-## ⬇️ التحميل | Download
-
-- [mimar-0.10.0-debug.apk](https://github.com/owlsfiles-ai/mimar/releases/download/v0.2.0-beta/mimar-0.10.0-debug.apk)
-- [Mimar-0.2.0-win-x64.zip](https://github.com/owlsfiles-ai/mimar/releases/download/v0.2.0-beta/Mimar-0.2.0-win-x64.zip)
-- [صفحة الإصدارات | All releases](https://github.com/owlsfiles-ai/mimar/releases)
-<!-- downloads:end -->
-
-
 عارض ومحرّر علامات لمخططات CAD على أندرويد، حرّ ومفتوح المصدر
 **GPL-3.0-or-later** (انظر `LICENSE` و`NOTICE.md`).
 الإصدار الحالي **0.10.0** (versionCode 14، توقيع debug للتجربة).
@@ -26,6 +17,15 @@
 
 *معاينة العيّنة نفسها (`tools/render_sample_preview.py`، تشكيل واتجاه
 عربي سليم).*
+
+## الذكاء الاصطناعي بجميع الطرق (غير مُصدَر)
+
+مساعد داخل مِعمار (تبويب في الحاسوب، قائمة في أندرويد) يعمل بأي طريق
+لديك: مفتاح API (OpenAI / Claude / Gemini / DeepSeek / Groq /
+OpenRouter / Mistral / xAI)، نموذج محلي بلا مفتاح (Ollama / LM
+Studio)، نقطة نهاية مخصصة متوافقة مع OpenAI، متغيرات بيئة، أو
+نسخًا ولصقًا يدويًا. اسأل عن المخطط، دقّقه، أو اطلب الرسم بلغة
+طبيعية — الإجراءات المقترحة تُراجع وتُؤكَّد قبل التطبيق.
 
 ## ما الجديد في 0.10.0
 

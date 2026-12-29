@@ -206,6 +206,6 @@ data class LibEntry(val uri: String, val name: String, val size: Long = -1, val 
 fun formatSize(bytes: Long): String = when {
     bytes < 0 -> ""
     bytes < 1024 -> "$bytes B"
-    bytes < 1024 * 1024 -> "%.1f KB".format(bytes / 1024.0)
-    else -> "%.2f MB".format(bytes / 1048576.0)
+    bytes < 1024 * 1024 -> "%.1f KB".format(java.util.Locale.ROOT, bytes / 1024.0)
+    else -> "%.2f MB".format(java.util.Locale.ROOT, bytes / 1048576.0)
 }

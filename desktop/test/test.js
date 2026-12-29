@@ -2,6 +2,7 @@
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const {parseDXF,exportOBJ,exportGLB,cleanMText,exportDXF}=require('../src/dxf.js');
 const {offsetPrim}=require('../src/geom.js');
+const numerals=require('../src/numerals.js');
 const sample=fs.readFileSync(path.join(__dirname,'..','samples','mimar-sample.dxf'),'utf8');
 const m=parseDXF(sample);
 console.log('entities',m.entityCount,'prims',m.prims.length,'segments',m.segments,
@@ -108,3 +109,42 @@ assert(offsetPrim(P([[0,0],[0,0]]),1,[5,5]).error==='degenerate','offset degener
 console.log('OFFSET tests pass');
 
 console.log('ALL TESTS PASS');
+
+// numerals: western default, eastern only by explicit choice
+assert(numerals.resolve(null)==='western'&&numerals.resolve('junk')==='western','numerals default western');
+assert(numerals.resolve('eastern')==='eastern','numerals eastern choice');
+assert(numerals.convert('1234567890',false)==='1234567890','western digits unchanged');
+assert(numerals.convert('1234567890',true)==='١٢٣٤٥٦٧٨٩٠','eastern digits');
+assert(numerals.convert('١٢٣٤٥٦٧٨٩٠',false)==='1234567890','eastern back to western');
+assert(numerals.convert('X 10.5, Y -3',true)==='X ١٠.٥, Y -٣','mixed text eastern');
+console.log('numerals ok');
+
+// ---------- AI (ai.js): all provider routes + action validation ----------
+const AI=require('../src/ai.js');
+assert(AI.PROVIDERS.length>=12,'ai providers>=12');
+for(const id of ['openai','anthropic','gemini','deepseek','groq','openrouter','mistral','xai','ollama','lmstudio','custom','manual'])
+  assert(AI.provider(id).id===id,'provider '+id);
+const msgs=[{role:'system',content:'S'},{role:'user',content:'draw'}];
+let r=AI.buildRequest({provider:'openai',key:'k1'},msgs);
+assert(r.url==='https://api.openai.com/v1/chat/completions'&&r.headers.authorization==='Bearer k1','openai req');
+r=AI.buildRequest({provider:'anthropic',key:'k2'},msgs);
+assert(r.url.endsWith('/messages')&&r.headers['x-api-key']==='k2'&&r.body.system==='S'&&r.body.messages.length===1,'anthropic req');
+r=AI.buildRequest({provider:'gemini',key:'k3'},msgs);
+assert(r.url.includes(':generateContent')&&r.headers['x-goog-api-key']==='k3'&&r.body.contents[0].role==='user','gemini req');
+r=AI.buildRequest({provider:'ollama'},msgs);
+assert(r.url==='http://localhost:11434/api/chat'&&!r.headers.authorization,'ollama local no key');
+r=AI.buildRequest({provider:'custom',base:'http://localhost:8080/v1/',model:'m'},msgs);
+assert(r.url==='http://localhost:8080/v1/chat/completions','custom endpoint');
+assert(AI.buildRequest({provider:'manual'},msgs).manual===true,'manual route');
+assert(AI.parseResponse({provider:'openai'},{choices:[{message:{content:'hi'}}]})==='hi','parse openai');
+assert(AI.parseResponse({provider:'anthropic'},{content:[{type:'text',text:'hi'}]})==='hi','parse anthropic');
+assert(AI.parseResponse({provider:'gemini'},{candidates:[{content:{parts:[{text:'hi'}]}}]})==='hi','parse gemini');
+assert(AI.parseResponse({provider:'ollama'},{message:{content:'hi'}})==='hi','parse ollama');
+assert(AI.parseModels({provider:'ollama'},{models:[{name:'llama3.1'}]})[0]==='llama3.1','models ollama');
+let pa=AI.parseActions('```json\n{"reply":"ok","actions":[{"type":"rect","from":[0,0],"to":[10,5]},{"type":"circle","center":[5,2.5],"radius":2},{"type":"eval","code":"x"},{"type":"line","from":[0,0],"to":[1e99,0]}]}\n```');
+assert(pa.reply==='ok'&&pa.actions.length===2,'actions whitelist+huge coord dropped: '+pa.actions.length);
+pa=AI.parseActions('plain answer, no drawing');
+assert(pa.actions.length===0&&pa.reply.includes('plain'),'prose reply');
+assert(AI.validateAction({type:'text',at:[1,2],text:'باب'})!==null,'text action');
+assert(AI.validateAction({type:'circle',center:[0,0],radius:-1})===null,'negative radius rejected');
+console.log('AI OK');

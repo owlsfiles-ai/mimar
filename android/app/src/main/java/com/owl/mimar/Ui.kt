@@ -76,6 +76,29 @@ object LangChoice {
     }
 }
 
+/**
+ * الأرقام (باعتماد حمزة 2026-12-27): الغربية 1234567890 هي الأصل
+ * دائمًا مهما كانت لغة الجهاز، والشرقية ١٢٣٤٥٦٧٨٩٠ اختيار صريح من
+ * الإعدادات فقط. التحويل في طبقة العرض وحدها: صيغ الملفات والأوامر
+ * والقيم المحفوظة تبقى غربية دائمًا.
+ */
+object Numerals {
+    const val WESTERN = "western"
+    const val EASTERN = "eastern"
+    /** الحالة الحية للعرض؛ تُضبط من الإعدادات في applySettings. */
+    var eastern = false
+    /** المحفوظ الفاسد أو الغائب = غربية، لا اتباع للغة الجهاز. */
+    fun resolve(saved: String?) = if (saved == EASTERN) EASTERN else WESTERN
+    fun apply(s: String): String {
+        val out = StringBuilder(s.length)
+        for (c in s) out.append(when {
+            eastern && c in '0'..'9' -> '٠' + (c - '0')
+            !eastern && c in '٠'..'٩' -> '0' + (c - '٠')
+            !eastern && c in '۰'..'۹' -> '0' + (c - '۰')
+            else -> c })
+        return out.toString() }
+}
+
 fun Context.dp(v: Float): Int = (v * resources.displayMetrics.density).roundToInt()
 fun Context.sp(v: Float): Float = v // TextView.textSize بوحدة sp أصلًا
 

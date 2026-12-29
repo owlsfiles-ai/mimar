@@ -68,6 +68,7 @@
     <string name="set_magnifier">आवर्धक</string>
     <string name="set_keep">स्क्रीन हमेशा चालू</string>
     <string name="set_strong">तेज़ रोशनी मोड</string>
+    <string name="set_numerals">अंक</string>
     <string name="set_precision">परिशुद्धता</string>
     <string name="set_bg">पृष्ठभूमि रंग</string>
     <string name="no_marks">कोई चिह्न नहीं</string>
@@ -258,4 +259,17 @@
     <string name="truncated_notice">⚠ सुरक्षा सीमा पर काटा गया — पूर्ण भाग दिखाया जा रहा है</string>
     <string name="skip_limit_points">बिंदु सीमा पार हुई</string>
     <string name="skip_limit_blocks">ब्लॉक सीमा पार हुई</string>
+    <string name="ai_word">AI assistant</string>
+    <string name="ai_provider">Provider</string>
+    <string name="ai_base">API base URL</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_key">API key</string>
+    <string name="ai_ask">Ask / draw…</string>
+    <string name="ai_send">Send</string>
+    <string name="ai_apply">Apply actions</string>
+    <string name="ai_manual">Manual: prompt copied</string>
+    <string name="ai_paste">Paste reply</string>
+    <string name="ai_copy">Copy prompt</string>
+    <string name="ai_thinking">Thinking…</string>
+    <string name="ai_privacy">Nothing is sent until you press Send.</string>
 </resources>

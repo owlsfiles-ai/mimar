@@ -12,6 +12,7 @@
   <nav id="menubar"></nav>
   <span id="fileName" class="filename"></span>
   <button id="btnTheme" class="tbtn" title="Theme / السمة">☀/☾</button>
+  <select id="numSel" class="tbtn" title="Numerals / الأرقام"><option value="western">1234567890</option><option value="eastern">١٢٣٤٥٦٧٨٩٠</option></select>
   <select id="langSel" class="tbtn" title="Language / اللغة"></select>
 </header>
 <!-- Ribbon: grouped tools with labels -->
@@ -35,6 +36,7 @@
       <button data-tab="layers" class="dtab active"></button>
       <button data-tab="props" class="dtab"></button>
       <button data-tab="info" class="dtab"></button>
+      <button data-tab="ai" class="dtab"></button>
     </div>
     <section id="tab-layers" class="tabpage">
       <div class="dock-tools">
@@ -54,6 +56,9 @@
     <section id="tab-info" class="tabpage" hidden>
       <div id="infoBox"></div>
     </section>
+    <section id="tab-ai" class="tabpage" hidden>
+      <div id="aiBox"></div>
+    </section>
   </aside>
 </div>
 <!-- Command line (AutoCAD pattern) -->
@@ -68,9 +73,11 @@
   <span id="coords" dir="ltr"></span>
 </footer>
 <div id="toast" hidden></div>
+<script src="numerals.js"></script>
 <script src="dxf.js"></script>
 <script src="i18n20.js"></script>
 <script src="geom.js"></script>
+<script src="ai.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

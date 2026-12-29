@@ -8,5 +8,9 @@ contextBridge.exposeInMainWorld('mimar', {
   dwgTool: () => ipcRenderer.invoke('dwg-tool'),
   sample: () => ipcRenderer.invoke('sample'),
   onOpenDrawing: (cb) => ipcRenderer.on('open-drawing', (_e, r) => cb(r)),
+  aiGetConfig: () => ipcRenderer.invoke('ai-get-config'),
+  aiSetConfig: (c) => ipcRenderer.invoke('ai-set-config', c),
+  aiChat: (m) => ipcRenderer.invoke('ai-chat', m),
+  aiModels: () => ipcRenderer.invoke('ai-models'),
   onLocale: (cb) => ipcRenderer.on('locale', (_e, l) => cb(l))
 });
