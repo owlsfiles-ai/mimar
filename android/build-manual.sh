@@ -7,7 +7,16 @@ set -euo pipefail
 cd "$(dirname "$0")"
 ROOT="$(cd .. && pwd)"
 TOOLS="${MIMAR_TOOLS:-$ROOT/.tools}"
-export JAVA_HOME="${JAVA_HOME:-$TOOLS/jdk-17}"
+# JDK المجلوب إلى .tools يسبق JAVA_HOME الموروث: في CI يضبط الـrunner
+# JAVA_HOME على JDK أحدث (25) فينهار kotlinc 2.0.20 وهو يحلّل رقم
+# إصداره، رغم أن setup-tools.sh جلب JDK17. تجاوز صريح: MIMAR_JAVA_HOME.
+# The fetched .tools JDK wins over an inherited JAVA_HOME: CI runners
+# preset JAVA_HOME to a newer JDK (25) and kotlinc 2.0.20 crashes parsing
+# its version string, even though setup-tools.sh fetched JDK17.
+# Explicit override: MIMAR_JAVA_HOME.
+if [ -n "${MIMAR_JAVA_HOME:-}" ]; then export JAVA_HOME="$MIMAR_JAVA_HOME"
+elif [ -x "$TOOLS/jdk-17/bin/java" ]; then export JAVA_HOME="$TOOLS/jdk-17"
+else export JAVA_HOME="${JAVA_HOME:-$TOOLS/jdk-17}"; fi
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$TOOLS/android-sdk}}"
 BT="$SDK/build-tools/35.0.0"
 AJAR="$SDK/platforms/android-35/android.jar"

@@ -38,8 +38,26 @@ assert(m2.unsupported.FOOBAR===1,'unsupported counted, not silent');
 assert(m2.prims.some(p=>p.kind==='mask'),'wipeout mask (synthetic)');
 const ins=m2.prims.find(p=>p.kind==='line'&&Math.abs(p.pts[0]-5)<1e-9&&Math.abs(p.pts[1]-5)<1e-9);
 assert(ins&&Math.abs(ins.pts[3]-5)<1e-9&&Math.abs(ins.pts[4]-9)<1e-9,'insert rot90 scale2: (5,5)->(5,9) got '+JSON.stringify(ins&&ins.pts));
-const bulge=m2.prims[0]; let maxY=-1e9; for(let i=1;i<bulge.pts.length;i+=3)maxY=Math.max(maxY,bulge.pts[i]);
-assert(Math.abs(maxY-1)<0.05,'bulge=1 semicircle sagitta=1, got '+maxY);
+const bulge=m2.prims[0]; let minY=1e9; for(let i=1;i<bulge.pts.length;i+=3)minY=Math.min(minY,bulge.pts[i]);
+// DXF: positive bulge = counterclockwise arc, so eastward (0,0)->(2,0)
+// bulges right of travel = below the baseline (sagitta -1), not above.
+assert(Math.abs(minY+1)<0.05,'bulge=1 semicircle sagitta=-1, got '+minY);
+// R2000 LWPOLYLINE, bulge on the LAST vertex (ezdxf discussion #1609):
+// [(0,0,0),(20,0,1)] format xyb. close=true -> 20x10 D, semicircle above
+// the baseline; close=false -> straight 20 line. Re-save must keep both.
+for(const [closed,expMaxY] of [[true,10],[false,0]]){
+  const d=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','4','0','ENDSEC',
+    '0','SECTION','2','ENTITIES','0','LWPOLYLINE','8','0','90','2','70',closed?'1':'0',
+    '10','0','20','0','10','20','20','0','42','1','0','ENDSEC','0','EOF'].join('\n');
+  const mm=parseDXF(d);
+  assert(mm.prims.length===1&&mm.bounds.minX===0&&mm.bounds.maxX===20&&mm.bounds.minY===0,
+    'last-vertex bulge bounds closed='+closed+' '+JSON.stringify(mm.bounds));
+  assert(Math.abs(mm.bounds.maxY-expMaxY)<0.05,
+    'last-vertex bulge maxY closed='+closed+' exp '+expMaxY+' got '+mm.bounds.maxY);
+  const mm2=parseDXF(exportDXF(mm));
+  assert(Math.abs(mm2.bounds.maxY-expMaxY)<0.05&&mm2.bounds.minY===0&&mm2.bounds.maxX===20,
+    'last-vertex bulge survives re-save closed='+closed+' '+JSON.stringify(mm2.bounds));
+}
 // exporters
 const vis=new Set(m.layers.filter(l=>l.visible).map(l=>l.name));
 const obj=exportOBJ(m,vis,'sample'); assert(obj.includes('\nv ')&&obj.includes('\nl '),'OBJ v/l');

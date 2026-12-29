@@ -69,6 +69,17 @@ PKGS=("build-tools;35.0.0" "platforms;android-35" "platform-tools")
 if [ "${1:-}" = "--ndk" ]; then PKGS+=("ndk;27.0.12077973"); fi
 "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "${PKGS[@]}"
 
+# في CI: صدّر الأدوات المجلوبة للخطوات التالية، وإلا تسرّب JAVA_HOME
+# الخاص بالـrunner (JDK أحدث) إلى خطوة البناء فانهار kotlinc 2.0.20
+# وهو يحلّل رقم إصداره. / In CI, export the fetched toolchain to later
+# steps; otherwise the runner's own JAVA_HOME leaks into the build step
+# and kotlinc 2.0.20 crashes parsing its version string.
+if [ -n "${GITHUB_ENV:-}" ]; then
+  { echo "JAVA_HOME=$TOOLS/jdk-17"
+    echo "ANDROID_SDK_ROOT=$SDK"
+    echo "KOTLINC_HOME=$TOOLS/kotlinc"; } >> "$GITHUB_ENV"
+fi
+
 echo "✓ الأدوات جاهزة في $TOOLS"
 echo "  البناء:  bash android/build-manual.sh"
 echo "  (libmimar_dwg.so مشحونة مبنية في android/app/src/main/jniLibs/؛"

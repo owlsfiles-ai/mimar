@@ -93,7 +93,10 @@ function bulgeExpand(vs,closed){
     const cx=mx - sgn*dy/chord*d, cy=my + sgn*dx/chord*d;
     let a0=Math.atan2(p[1]-cy,p[0]-cx), a1=Math.atan2(q[1]-cy,q[0]-cx);
     let sweep=a1-a0;
-    if(b>0){ while(sweep>0)sweep-=2*Math.PI; } else { while(sweep<0)sweep+=2*Math.PI; }
+    // DXF bulge sign: positive = counterclockwise arc from p to q
+    // (bulges right of travel), negative = clockwise. The sweep must
+    // carry that sign; it was inverted, mirroring every bulge arc.
+    if(b>0){ while(sweep<0)sweep+=2*Math.PI; } else { while(sweep>0)sweep-=2*Math.PI; }
     const steps=Math.max(2,Math.min(48,Math.ceil(Math.abs(sweep)/0.15)));
     for(let k=1;k<steps;k++){ const a=a0+sweep*k/steps; out.push([cx+r*Math.cos(a),cy+r*Math.sin(a),p[2],0]); }
   }

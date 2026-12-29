@@ -42,6 +42,27 @@ class DxfTest {
         val d = DxfParser.parse(dxf, "marks")
         assertEquals(4, d.entities.size) // خط البعد + نص قيمته + دائرة + ملاحظة
         assertTrue(d.texts().any { it.text == "ملاحظة" }) }
+    @Test fun lwpolylineLastVertexBulge() {
+        // R2000 LWPOLYLINE انتفاخه على آخر رأس: [(0,0,0),(20,0,1)] xyb
+        // (مناقشة ezdxf ‏#1609). مغلقًا: شكل D ‏20×10 نصف دائرة فوق خط
+        // الأساس؛ مفتوحًا: خط مستقيم 20. وإعادة الحفظ تحفظ الشكلين.
+        fun dxf(closed: Int) = "0\nSECTION\n2\nHEADER\n9\n\$ACADVER\n1\nAC1015\n9\n\$INSUNITS\n70\n4\n0\nENDSEC\n" +
+            "0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n8\n0\n90\n2\n70\n$closed\n" +
+            "10\n0.0\n20\n0.0\n10\n20.0\n20\n0.0\n42\n1.0\n0\nENDSEC\n0\nEOF\n"
+        val d = DxfParser.parse(dxf(1), "d")
+        val p = d.entities.filterIsInstance<PolyE>().first()
+        assertTrue(p.closed)
+        assertEquals(0.0, p.pts.minOf { it.x }, 1e-9); assertEquals(20.0, p.pts.maxOf { it.x }, 1e-9)
+        assertEquals(0.0, p.pts.minOf { it.y }, 1e-9); assertEquals(10.0, p.pts.maxOf { it.y }, 0.05)
+        // نقاط القوس على دائرة مركزها (10,0) نصف قطرها 10 فعلًا لا مكافئ
+        assertTrue(p.pts.all { kotlin.math.abs(it.dist(Pt(10.0, 0.0)) - 10.0) < 0.05 || it.y == 0.0 })
+        val re = DxfParser.parse(drawingDxf(d, emptyList()), "d2")
+            .entities.filterIsInstance<PolyE>().first()
+        assertTrue(re.closed); assertEquals(10.0, re.pts.maxOf { it.y }, 0.05)
+        assertEquals(0.0, re.pts.minOf { it.y }, 1e-9)
+        val open = DxfParser.parse(dxf(0), "d").entities.filterIsInstance<PolyE>().first()
+        assertEquals(false, open.closed); assertEquals(2, open.pts.size)
+        assertTrue(open.pts.all { it.y == 0.0 }) }
     @Test fun areaMath() { val pts=listOf(Pt(0.0,0.0),Pt(4.0,0.0),Pt(4.0,3.0),Pt(0.0,3.0))
         var a=0.0; for(i in pts.indices){val p=pts[i];val q=pts[(i+1)%pts.size];a+=p.x*q.y-q.x*p.y}
         assertEquals(12.0, kotlin.math.abs(a)/2, 1e-9) }

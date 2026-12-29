@@ -482,14 +482,21 @@ object DxfParser {
                     val n = if (closed) verts.size else verts.size - 1
                     for (vi in 0 until n) { val (a, bulge) = verts[vi]; val b = verts[(vi+1) % verts.size].first
                         pts.add(a)
-                        if (abs(bulge) > 1e-9) { // تقريب قوس الانتفاخ
-                            val chord = a.dist(b); val sag = abs(bulge) * chord / 2
-                            val mx = (a.x+b.x)/2; val my = (a.y+b.y)/2
-                            val px = -(b.y-a.y)/chord; val py = (b.x-a.x)/chord
-                            // الموجب عكس عقارب الساعة فينتفخ يمين السير (عكس العمودي الأيسر px,py)
-                            val sgn = if (bulge > 0) -1.0 else 1.0
-                            for (k in 1..7) { val t = k / 8.0; val off = sag * 4 * t * (1-t) * sgn
-                                pts.add(Pt(a.x+(b.x-a.x)*t + px*off, a.y+(b.y-a.y)*t + py*off)) } } }
+                        val chord = a.dist(b)
+                        if (abs(bulge) > 1e-12 && chord > 1e-12 && bulge.isFinite()) {
+                            // قوس دائري دقيق لا تقريب مكافئي (كما في DwgModel.bulgePoints):
+                            // bulge = tan(زاوية القوس/4)، الموجب عكس عقارب الساعة
+                            // من a إلى b فينتفخ يمين اتجاه السير.
+                            val dx = b.x - a.x; val dy = b.y - a.y
+                            val h = (1.0 - bulge * bulge) / (4.0 * bulge)
+                            val cx = (a.x + b.x) / 2 - h * dy
+                            val cy = (a.y + b.y) / 2 + h * dx
+                            val r = chord * (1.0 + bulge * bulge) / (4.0 * abs(bulge))
+                            val a0 = atan2(a.y - cy, a.x - cx)
+                            val sweep = 4.0 * atan(bulge)
+                            val segs = ceil(abs(sweep) / (PI / 16)).toInt().coerceIn(2, 64)
+                            for (k in 1 until segs) { val ang = a0 + sweep * k / segs
+                                pts.add(Pt(cx + r * cos(ang), cy + r * sin(ang))) } } }
                     if (!closed) pts.add(verts.last().first)
                     if (!chargePts(pts.size)) skip()
                     else listOf(PolyE(pts, closed, layer, r.color())) } }
