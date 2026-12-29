@@ -60,6 +60,9 @@ class MainActivity : Activity() {
     private var currentTab = 1
     private var rootView: View? = null
     override fun onCreate(savedInstanceState: Bundle?) {
+        // ترحيل فوري لأي مفتاح API نصي صريح من إصدار سابق إلى المشفّر
+        // (لا انتظار فتح حوار الذكاء الاصطناعي)؛ فحص رخيص إن لا قديم.
+        if (prefs.contains(AiKeyStore.PREF_LEGACY)) AiKeyStore.load(prefs)
         // مسح بقايا ملفات مؤقتة من فتح سابق قُتل (حتى 3GB)
         Thread { try { cacheDir.listFiles()?.forEach {
             if (it.name.startsWith("mimar-")) it.delete() } } catch (_: Exception) {} }.start()
