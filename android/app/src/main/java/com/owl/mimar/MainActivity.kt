@@ -798,7 +798,7 @@ class MainActivity : Activity() {
         spinner.setSelection(AI_PROVIDERS.indexOfFirst { it.id == savedId }.coerceAtLeast(0))
         val baseF = field(S("ai_base"), prefs.getString("ai_base", "") ?: "")
         val modelF = field(S("ai_model"), prefs.getString("ai_model", "") ?: "")
-        val keyF = field(S("ai_key"), prefs.getString("ai_key", "") ?: "", true)
+        val keyF = field(S("ai_key"), AiKeyStore.load(prefs), true)
         val askF = field(S("ai_ask"), "")
         val out = TextView(this).apply { textSize = 14f; setTextIsSelectable(true) }
         var pending: List<AiAction> = emptyList()
@@ -808,8 +808,8 @@ class MainActivity : Activity() {
             return AiConfig(p.id, baseF.text.toString().trim(),
                 modelF.text.toString().trim(), keyF.text.toString().trim()) }
         fun saveCfg() { val c = cfg(); prefs.edit().putString("ai_provider", c.provider)
-            .putString("ai_base", c.base).putString("ai_model", c.model)
-            .putString("ai_key", c.key).apply() }
+            .putString("ai_base", c.base).putString("ai_model", c.model).apply()
+            AiKeyStore.save(prefs, c.key) } // مشفّر Keystore، لا نص صريح
         fun handleReply(text: String) {
             val (reply, actions) = aiParseActions(text)
             out.text = reply; pending = actions

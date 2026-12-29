@@ -167,4 +167,12 @@ pa=AI.parseActions('plain answer, no drawing');
 assert(pa.actions.length===0&&pa.reply.includes('plain'),'prose reply');
 assert(AI.validateAction({type:'text',at:[1,2],text:'باب'})!==null,'text action');
 assert(AI.validateAction({type:'circle',center:[0,0],radius:-1})===null,'negative radius rejected');
+assert(AI.checkBaseUrl('https://api.openai.com/v1',true)===null,'https public ok');
+assert(AI.checkBaseUrl('http://api.example.com/v1',false).startsWith('CLEARTEXT_BLOCKED'),'http public blocked');
+assert(AI.checkBaseUrl('http://192.168.1.5:11434',false)===null,'lan ollama ok');
+assert(AI.checkBaseUrl('http://192.168.1.5:1234/v1',true).startsWith('KEY_OVER_CLEARTEXT'),'key over lan http blocked');
+assert(AI.checkBaseUrl('http://localhost:1234/v1',true)===null,'key loopback ok');
+assert(AI.checkBaseUrl('http://0x08080808/v1',false)!==null,'encoded public ip blocked');
+let threw=false; try{ AI.buildRequest({provider:'custom',base:'http://api.example.com/v1',model:'m',key:'k'},msgs); }catch(e){ threw=/CLEARTEXT_BLOCKED/.test(e.message); }
+assert(threw,'buildRequest enforces cleartext gate');
 console.log('AI OK');

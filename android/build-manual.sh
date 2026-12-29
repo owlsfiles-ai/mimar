@@ -35,7 +35,7 @@ echo "• تجميع المصادر…"
 "$KOTLINC" -cp "$AJAR" -d "$OUT/classes" app/src/main/java/com/owl/mimar/*.kt
 echo "• الاختبارات…"
 "$KOTLINC" -cp "$AJAR:$OUT/classes:$JUNIT:$HAMCREST" -d "$OUT/test-classes" app/src/test/java/com/owl/mimar/*.kt
-"$JAVA_HOME/bin/java" -Xmx256m -cp "$OUT/classes:$OUT/test-classes:$STD:$JUNIT:$HAMCREST" org.junit.runner.JUnitCore com.owl.mimar.DxfTest com.owl.mimar.EditTest com.owl.mimar.FeaturesTest com.owl.mimar.FixesTest com.owl.mimar.Dwg031Test com.owl.mimar.SafeInsetsTest com.owl.mimar.DwgModelTest com.owl.mimar.ArchiveGeomTest com.owl.mimar.StartupInsetsTest com.owl.mimar.Perf050Test com.owl.mimar.Pro060Test com.owl.mimar.Parity070Test com.owl.mimar.Worker071Test com.owl.mimar.Model3DTest com.owl.mimar.LangChoiceTest com.owl.mimar.NumeralsTest com.owl.mimar.SampleTest com.owl.mimar.Perf090Test com.owl.mimar.Library100Test com.owl.mimar.AiTest
+"$JAVA_HOME/bin/java" -Xmx256m -cp "$OUT/classes:$OUT/test-classes:$STD:$JUNIT:$HAMCREST" org.junit.runner.JUnitCore com.owl.mimar.DxfTest com.owl.mimar.EditTest com.owl.mimar.FeaturesTest com.owl.mimar.FixesTest com.owl.mimar.Dwg031Test com.owl.mimar.SafeInsetsTest com.owl.mimar.DwgModelTest com.owl.mimar.ArchiveGeomTest com.owl.mimar.StartupInsetsTest com.owl.mimar.Perf050Test com.owl.mimar.Pro060Test com.owl.mimar.Parity070Test com.owl.mimar.Worker071Test com.owl.mimar.Model3DTest com.owl.mimar.LangChoiceTest com.owl.mimar.NumeralsTest com.owl.mimar.SampleTest com.owl.mimar.Perf090Test com.owl.mimar.Library100Test com.owl.mimar.AiTest com.owl.mimar.SecretStoreTest
 echo "• فحص مفاتيح اللغات 20…"
 python3 - <<'PYEOF'
 import glob, re, sys

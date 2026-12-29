@@ -36,6 +36,65 @@ fun aiProvider(id: String): AiProvider = AI_PROVIDERS.firstOrNull { it.id == id 
 data class AiConfig(val provider: String = "openai", val base: String = "",
                     val model: String = "", val key: String = "")
 
+/* ---- بوابة النص الصريح (cleartext) ----
+   البيان يسمح بـhttp لأن النماذج المحلية (Ollama/LM Studio) تعمل على
+   الشبكة المحلية، وNetwork Security Config لا يستطيع التعبير عن
+   نطاقات IP الخاصة. الإنفاذ هنا إذن: https لأي عنوان عام، وhttp
+   للعناوين المحلية فقط، ولا يُرسل مفتاح API فوق http إلا إلى
+   loopback (أو 10.0.2.2، مضيف المحاكي). */
+
+private fun ipv4Parts(host: String): List<Int>? {
+    val parts = host.split(".")
+    if (parts.size != 4) return null
+    val nums = parts.map { it.toIntOrNull() ?: return null }
+    return if (nums.all { it in 0..255 }) nums else null
+}
+
+fun aiIsLoopbackHost(rawHost: String): Boolean {
+    val host = rawHost.lowercase().trim('[', ']').trimEnd('.')
+    if (host == "localhost" || host == "::1" || host == "10.0.2.2") return true
+    val ip = ipv4Parts(host) ?: return false
+    return ip[0] == 127 || ip == listOf(0, 0, 0, 0)
+}
+
+fun aiIsLocalHost(rawHost: String): Boolean {
+    val host = rawHost.lowercase().trim('[', ']').trimEnd('.')
+    if (aiIsLoopbackHost(host)) return true
+    if (host.endsWith(".local")) return true
+    // اسم مضيف محلي بلا نقطة (my-pc)؛ تُرفض الصيغ الرقمية/الست عشرية
+    // المموّهة لعنوان عام (2130706433، 0x08080808) فليست أسماء.
+    if (!host.contains('.') && !host.contains(':'))
+        return host.any { it.isLetter() } && !host.startsWith("0x")
+    if (host.contains(':')) // IPv6: fc00::/7 خاص، fe80::/10 رابط محلي
+        return host.startsWith("fc") || host.startsWith("fd") ||
+            Regex("^fe[89ab]").containsMatchIn(host)
+    val ip = ipv4Parts(host) ?: return false
+    return ip[0] == 10 || (ip[0] == 172 && ip[1] in 16..31) ||
+        (ip[0] == 192 && ip[1] == 168) || (ip[0] == 169 && ip[1] == 254)
+}
+
+/** Ollama لا يرسل المفتاح أصلًا، فمفتاح متبقٍّ في الحقل لا يحجب المحلي. */
+fun aiKeyWillBeSent(cfg: AiConfig): Boolean =
+    cfg.key.isNotBlank() && aiProvider(cfg.provider).kind != "ollama"
+
+/** null إن كان العنوان مسموحًا، وإلا رمز خطأ يراه المستخدم. */
+fun aiCheckBaseUrl(base: String, hasKey: Boolean): String? {
+    val uri = runCatching { java.net.URI(base.trim()) }.getOrNull()
+        ?: return "BAD_BASE_URL: $base"
+    val host = uri.host ?: return "BAD_BASE_URL: $base"
+    return when (uri.scheme?.lowercase()) {
+        "https" -> null
+        "http" -> when {
+            !aiIsLocalHost(host) ->
+                "CLEARTEXT_BLOCKED: http is allowed only for local addresses; use https for $host"
+            hasKey && !aiIsLoopbackHost(host) ->
+                "KEY_OVER_CLEARTEXT: refusing to send the API key over http to $host; use https"
+            else -> null
+        }
+        else -> "BAD_BASE_URL: $base"
+    }
+}
+
 data class AiRequest(val url: String, val headers: Map<String, String>, val body: String)
 
 fun aiSystemPrompt(): String = listOf(
@@ -61,6 +120,7 @@ fun aiBuildRequest(cfg: AiConfig, messages: List<Pair<String, String>>): AiReque
     val model = cfg.model.ifBlank { p.model }
     require(base.isNotBlank()) { "NO_BASE_URL" }
     require(model.isNotBlank()) { "NO_MODEL" }
+    aiCheckBaseUrl(base, aiKeyWillBeSent(cfg))?.let { throw IllegalArgumentException(it) }
     val sys = messages.filter { it.first == "system" }.joinToString("\n\n") { it.second }
     val rest = messages.filter { it.first != "system" }
     return when (p.kind) {

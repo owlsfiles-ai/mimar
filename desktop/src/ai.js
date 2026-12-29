@@ -30,6 +30,44 @@
   ];
   const provider = id => PROVIDERS.find(p => p.id === id) || PROVIDERS[0];
 
+/* Cleartext gate (parity with Android Ai.kt): https for any public
+     address; http only for local addresses (Ollama/LM Studio on the
+     LAN); never send an API key over http except to loopback. */
+  function ipv4Parts(host) {
+    const parts = host.split('.');
+    if (parts.length !== 4) return null;
+    const nums = parts.map(x => (/^\d+$/.test(x) ? Number(x) : NaN));
+    return nums.every(n => n >= 0 && n <= 255) ? nums : null;
+  }
+  function isLoopbackHost(raw) {
+    const host = String(raw || '').toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+    if (host === 'localhost' || host === '::1' || host === '10.0.2.2') return true;
+    const ip = ipv4Parts(host);
+    return !!ip && (ip[0] === 127 || ip.every(n => n === 0));
+  }
+  function isLocalHost(raw) {
+    const host = String(raw || '').toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
+    if (isLoopbackHost(host) || host.endsWith('.local')) return true;
+    if (!host.includes('.') && !host.includes(':'))
+      return /[a-z]/.test(host) && !host.startsWith('0x');
+    if (host.includes(':'))
+      return host.startsWith('fc') || host.startsWith('fd') || /^fe[89ab]/.test(host);
+    const ip = ipv4Parts(host);
+    return !!ip && (ip[0] === 10 || (ip[0] === 172 && ip[1] >= 16 && ip[1] <= 31) ||
+      (ip[0] === 192 && ip[1] === 168) || (ip[0] === 169 && ip[1] === 254));
+  }
+  /* null when allowed, else an error code shown to the user. */
+  function checkBaseUrl(base, hasKey) {
+    let u; try { u = new URL(String(base || '').trim()); } catch (e) { return 'BAD_BASE_URL: ' + base; }
+    if (u.protocol === 'https:') return null;
+    if (u.protocol !== 'http:') return 'BAD_BASE_URL: ' + base;
+    if (!isLocalHost(u.hostname))
+      return 'CLEARTEXT_BLOCKED: http is allowed only for local addresses; use https for ' + u.hostname;
+    if (hasKey && !isLoopbackHost(u.hostname))
+      return 'KEY_OVER_CLEARTEXT: refusing to send the API key over http to ' + u.hostname + '; use https';
+    return null;
+  }
+
   const trimSlash = s => String(s || '').replace(/\/+$/, '');
 
   /* Build one chat request. cfg: {provider, base, model, key, temperature}
@@ -43,6 +81,8 @@
     if (p.kind === 'manual') return { manual: true };
     if (!base) throw new Error('NO_BASE_URL');
     if (!model) throw new Error('NO_MODEL');
+    const blocked = checkBaseUrl(base, !!key && p.kind !== 'ollama');
+    if (blocked) throw new Error(blocked);
     if (p.kind === 'anthropic') {
       const sys = messages.filter(m => m.role === 'system').map(m => m.content).join('\n\n');
       return {
@@ -113,6 +153,7 @@
     const p = provider(cfg.provider);
     const base = trimSlash(cfg.base || p.base);
     if (!base || p.kind === 'manual') return null;
+    if (checkBaseUrl(base, !!cfg.key && p.kind !== 'ollama')) return null;
     if (p.kind === 'ollama') return { url: base + '/api/tags', headers: {} };
     if (p.kind === 'gemini') return { url: base + '/models', headers: { 'x-goog-api-key': cfg.key || '' } };
     if (p.kind === 'anthropic') return { url: base + '/models', headers: { 'x-api-key': cfg.key || '', 'anthropic-version': '2023-06-01' } };
@@ -224,6 +265,6 @@
   }
 
   return { PROVIDERS, provider, buildRequest, parseResponse,
-    modelsRequest, parseModels, validateAction, parseActions,
+    modelsRequest, parseModels, checkBaseUrl, isLocalHost, validateAction, parseActions,
     systemPrompt, contextText, ACTION_TYPES, MAX_ACTIONS };
 });
