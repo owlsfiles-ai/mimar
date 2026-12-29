@@ -45,18 +45,20 @@ assert(Math.abs(minY+1)<0.05,'bulge=1 semicircle sagitta=-1, got '+minY);
 // R2000 LWPOLYLINE, bulge on the LAST vertex (ezdxf discussion #1609):
 // [(0,0,0),(20,0,1)] format xyb. close=true -> 20x10 D, semicircle above
 // the baseline; close=false -> straight 20 line. Re-save must keep both.
-for(const [closed,expMaxY] of [[true,10],[false,0]]){
+for(const bulgeVal of [1,-1]) for(const closed of [true,false]){
+  // bulge=+1 closed: semicircle above (maxY 10); bulge=-1 closed: mirrored
+  // below (minY -10); open: straight line either way (ezdxf #1609 follow-up).
+  const expMinY=closed&&bulgeVal<0?-10:0, expMaxY=closed&&bulgeVal>0?10:0;
   const d=['0','SECTION','2','HEADER','9','$ACADVER','1','AC1015','9','$INSUNITS','70','4','0','ENDSEC',
     '0','SECTION','2','ENTITIES','0','LWPOLYLINE','8','0','90','2','70',closed?'1':'0',
-    '10','0','20','0','10','20','20','0','42','1','0','ENDSEC','0','EOF'].join('\n');
+    '10','0','20','0','10','20','20','0','42',String(bulgeVal),'0','ENDSEC','0','EOF'].join('\n');
   const mm=parseDXF(d);
-  assert(mm.prims.length===1&&mm.bounds.minX===0&&mm.bounds.maxX===20&&mm.bounds.minY===0,
-    'last-vertex bulge bounds closed='+closed+' '+JSON.stringify(mm.bounds));
-  assert(Math.abs(mm.bounds.maxY-expMaxY)<0.05,
-    'last-vertex bulge maxY closed='+closed+' exp '+expMaxY+' got '+mm.bounds.maxY);
+  assert(mm.prims.length===1&&mm.bounds.minX===0&&mm.bounds.maxX===20&&
+    Math.abs(mm.bounds.minY-expMinY)<0.05&&Math.abs(mm.bounds.maxY-expMaxY)<0.05,
+    'last-vertex bulge='+bulgeVal+' closed='+closed+' '+JSON.stringify(mm.bounds));
   const mm2=parseDXF(exportDXF(mm));
-  assert(Math.abs(mm2.bounds.maxY-expMaxY)<0.05&&mm2.bounds.minY===0&&mm2.bounds.maxX===20,
-    'last-vertex bulge survives re-save closed='+closed+' '+JSON.stringify(mm2.bounds));
+  assert(Math.abs(mm2.bounds.minY-expMinY)<0.05&&Math.abs(mm2.bounds.maxY-expMaxY)<0.05&&mm2.bounds.maxX===20,
+    'last-vertex bulge='+bulgeVal+' survives re-save closed='+closed+' '+JSON.stringify(mm2.bounds));
 }
 // exporters
 const vis=new Set(m.layers.filter(l=>l.visible).map(l=>l.name));

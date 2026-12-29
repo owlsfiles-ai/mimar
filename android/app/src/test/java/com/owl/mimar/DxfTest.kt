@@ -62,7 +62,17 @@ class DxfTest {
         assertEquals(0.0, re.pts.minOf { it.y }, 1e-9)
         val open = DxfParser.parse(dxf(0), "d").entities.filterIsInstance<PolyE>().first()
         assertEquals(false, open.closed); assertEquals(2, open.pts.size)
-        assertTrue(open.pts.all { it.y == 0.0 }) }
+        assertTrue(open.pts.all { it.y == 0.0 })
+        // bulge=-1 (متابعة ezdxf #1609): نصف الدائرة ينعكس تحت خط الأساس
+        val neg = DxfParser.parse(dxf(1).replace("42\n1.0", "42\n-1.0"), "d")
+        val np = neg.entities.filterIsInstance<PolyE>().first()
+        assertTrue(np.closed)
+        assertEquals(-10.0, np.pts.minOf { it.y }, 0.05)
+        assertEquals(0.0, np.pts.maxOf { it.y }, 1e-9)
+        val nre = DxfParser.parse(drawingDxf(neg, emptyList()), "d3")
+            .entities.filterIsInstance<PolyE>().first()
+        assertTrue(nre.closed); assertEquals(-10.0, nre.pts.minOf { it.y }, 0.05)
+        assertEquals(0.0, nre.pts.maxOf { it.y }, 1e-9) }
     @Test fun areaMath() { val pts=listOf(Pt(0.0,0.0),Pt(4.0,0.0),Pt(4.0,3.0),Pt(0.0,3.0))
         var a=0.0; for(i in pts.indices){val p=pts[i];val q=pts[(i+1)%pts.size];a+=p.x*q.y-q.x*p.y}
         assertEquals(12.0, kotlin.math.abs(a)/2, 1e-9) }
