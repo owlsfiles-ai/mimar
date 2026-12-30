@@ -27,6 +27,28 @@ class MainActivity : Activity() {
         val cfg = android.content.res.Configuration(base.resources.configuration)
         cfg.setLocale(loc); cfg.setLayoutDirection(loc)
         super.attachBaseContext(base.createConfigurationContext(cfg)) }
+
+    private fun aiProviderLabel(p: AiProvider): String = when (p.id) {
+        "ollama" -> "Ollama (" + S("ai_prov_local") + ")"
+        "lmstudio" -> "LM Studio (" + S("ai_prov_local") + ")"
+        "custom" -> S("ai_prov_custom")
+        "manual" -> S("ai_prov_manual")
+        else -> p.name
+    }
+    private fun markKindLabel(kind: String): String = when (kind) {
+        "line" -> S("tool_line")
+        "circle" -> S("tool_circle")
+        "rect" -> S("tool_rect")
+        "free" -> S("tool_free")
+        "text" -> S("tool_text")
+        "note" -> S("tool_note")
+        "dim" -> S("tool_dim")
+        "dimlin" -> S("tool_dimlin")
+        "dimcoord" -> S("tool_dimcoord")
+        "leader" -> S("tool_leader")
+        "revcloud" -> S("tool_revcloud")
+        else -> kind
+    }
     fun S(name: String, vararg args: Any): String {
         val id = resources.getIdentifier(name, "string", packageName)
         val raw = if (id != 0) getString(id) else name
@@ -799,7 +821,7 @@ class MainActivity : Activity() {
                     android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD }
         val spinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
-                AI_PROVIDERS.map { it.name }) }
+                AI_PROVIDERS.map { aiProviderLabel(it) }) }
         val savedId = prefs.getString("ai_provider", "openai") ?: "openai"
         spinner.setSelection(AI_PROVIDERS.indexOfFirst { it.id == savedId }.coerceAtLeast(0))
         val baseF = field(S("ai_base"), prefs.getString("ai_base", "") ?: "")
@@ -1817,7 +1839,7 @@ class MainActivity : Activity() {
             sb.append('\n')
         }
         if (mark != null) {
-            sb.append(S("select_mark")).append(": ").append(mark.kind).append('\n')
+            sb.append(S("select_mark")).append(": ").append(markKindLabel(mark.kind)).append('\n')
             sb.append(S("prop_layer")).append(": ").append(mark.layer).append('\n')
             if (mark.text.isNotEmpty()) sb.append(S("type_text")).append(": ").append(mark.text).append('\n')
             val c = overlayCentroid(mark)

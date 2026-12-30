@@ -7,54 +7,8 @@ function safeHexColor(c,fb='#ffffff'){return typeof c==='string'&&/^#[0-9a-fA-F]
    command line, status toggles); implementation is original. */
 const $=id=>document.getElementById(id);
 const I18N={
-ar:{app:'مِعمار',file:'ملف',edit:'تحرير',view:'عرض',draw:'رسم',modify:'تعديل',tools:'أدوات',
- open:'فتح…',newD:'جديد',sample:'العيّنة',saveDxf:'حفظ DXF',exportPng:'تصدير PNG',exportSvg:'تصدير SVG',
- undo:'تراجع',redo:'إعادة',del:'حذف',selAll:'تحديد الكل',selNone:'إلغاء التحديد',
- fit:'ملاءمة الكل',zoomW:'تكبير بنافذة',zoomIn:'تكبير',zoomOut:'تصغير',zoomP:'العرض السابق',pan:'تحريك',
- line:'خط',pline:'خط متعدد',rect:'مستطيل',circle:'دائرة',arc:'قوس',text:'نص',point:'نقطة',
- move:'نقل',copy:'نسخ',rotate:'تدوير',mirror:'مرآة',offset:'إزاحة موازية',measure:'قياس مسافة',area:'قياس مساحة',erase:'ممحاة',
- layers:'الطبقات',props:'الخصائص',info:'معلومات',addLayer:'+ طبقة',all:'الكل',none:'لا شيء',isolate:'عزل',
- layer:'الطبقة',count:'العدد',current:'الحالية',search:'بحث في الطبقات…',
- drop:'أفلت مخطط DXF أو DWG هنا',drop2:'أو افتح ملفًا — وابدأ الرسم مباشرة بأدوات اليسار',
- ready:'جاهز',entities:'كيانًا',segments:'قطعة',layersN:'طبقة',parse:'التحليل',
- unsupported:'لم يُرسم (محسوب لا صامت)',units:'وحدة الإدخال',noFile:'افتح مخططًا أو ارسم أولًا',
- noDwg:'DWG يحتاج محوّل LibreDWG المضمّن ولم يُعثر عليه في هذه النسخة — لم يُفتح شيء. حوّل إلى DXF أو أعد تثبيت مِعمار.',
- dwgFail:'فشل تحويل DWG: ',readFail:'تعذّرت قراءة الملف: ',binaryDxf:'DXF الثنائي غير مدعوم بعد؛ احفظه DXF نصيًا.',
- saved:'حُفظ: ',dist:'المسافة',areaL:'المساحة',perim:'المحيط',viaDwg:'حُوّل من DWG عبر LibreDWG',
- cmd:'أمر:',cmdHint:'LINE · OFFSET · CIRCLE · 10,20 · @5,0 · Esc إلغاء',
- pFirst:'حدّد النقطة الأولى',pNext:'حدّد النقطة التالية (Enter إنهاء)',pCenter:'حدّد المركز',
- pRadius:'حدّد نصف القطر أو انقر نقطة',pCorner:'حدّد الركن المقابل',pText:'انقر موضع النص ثم اكتبه في سطر الأوامر',
- pBase:'حدّد نقطة الأساس',pDest:'حدّد نقطة الوجهة',pAngle:'حدّد زاوية التدوير أو انقر',
- pOffsetDist:'اكتب مسافة الإزاحة في سطر الأوامر ثم Enter',pOffsetPick:'انقر الكيان المراد إزاحته',pOffsetSide:'انقر جهة الإزاحة',
- offsetFail:'تعذّرت الإزاحة: ',offsetCollapse:'المسافة أكبر من أن يحتملها الشكل (ينهار أو يتقاطع مع نفسه)',offsetUnsupported:'هذا النوع لا يُزاح (خط/متعدد/مغلق فقط)',offsetSideErr:'انقر بعيدًا عن الخط نفسه لتحديد الجهة',
- sel:'محدد',noSel:'لا تحديد — انقر كيانًا أو اسحب نافذة',type:'النوع',color:'اللون',
- length:'الطول',bbox:'الإطار',vertices:'الرؤوس',grid:'شبكة',snap:'تثبيت',ortho:'تعامد',polar:'قطبي',
- fileGroup:'ملف',drawGroup:'رسم',modGroup:'تعديل',viewGroup:'عرض',measGroup:'قياس',expGroup:'تصدير',
- newLayerName:'اسم الطبقة الجديدة:',textPrompt:'النص:',modified:'معدّل غير محفوظ',ai:'الذكاء الاصطناعي'},
-en:{app:"Mi'mar",file:'File',edit:'Edit',view:'View',draw:'Draw',modify:'Modify',tools:'Tools',
- open:'Open…',newD:'New',sample:'Sample',saveDxf:'Save DXF',exportPng:'Export PNG',exportSvg:'Export SVG',
- undo:'Undo',redo:'Redo',del:'Delete',selAll:'Select all',selNone:'Clear selection',
- fit:'Zoom extents',zoomW:'Zoom window',zoomIn:'Zoom in',zoomOut:'Zoom out',zoomP:'Previous view',pan:'Pan',
- line:'Line',pline:'Polyline',rect:'Rectangle',circle:'Circle',arc:'Arc',text:'Text',point:'Point',
- move:'Move',copy:'Copy',rotate:'Rotate',mirror:'Mirror',offset:'Offset',measure:'Distance',area:'Area',erase:'Erase',
- layers:'Layers',props:'Properties',info:'Info',addLayer:'+ Layer',all:'All',none:'None',isolate:'Isolate',
- layer:'Layer',count:'Count',current:'Current',search:'Search layers…',
- drop:'Drop a DXF or DWG drawing here',drop2:'or open a file — drawing tools are on the left',
- ready:'Ready',entities:'entities',segments:'segments',layersN:'layers',parse:'parse',
- unsupported:'not rendered (counted, not silent)',units:'INSUNITS',noFile:'Open a drawing or draw first',
- noDwg:'DWG needs the bundled LibreDWG converter, not found in this build — nothing was opened. Convert to DXF or reinstall Mi\'mar.',
- dwgFail:'DWG conversion failed: ',readFail:'Could not read file: ',binaryDxf:'Binary DXF is not supported yet; save as ASCII DXF.',
- saved:'Saved: ',dist:'Distance',areaL:'Area',perim:'Perimeter',viaDwg:'converted from DWG via LibreDWG',
- cmd:'Command:',cmdHint:'LINE · OFFSET · CIRCLE · 10,20 · @5,0 · Esc cancels',
- pFirst:'Specify first point',pNext:'Specify next point (Enter to finish)',pCenter:'Specify center',
- pRadius:'Specify radius or pick a point',pCorner:'Specify opposite corner',pText:'Pick text position, then type it in the command line',
- pBase:'Specify base point',pDest:'Specify destination point',pAngle:'Specify rotation angle or pick',
- pOffsetDist:'Type the offset distance in the command line, then Enter',pOffsetPick:'Click the object to offset',pOffsetSide:'Click the side to offset toward',
- offsetFail:'Offset failed: ',offsetCollapse:'distance too large for this shape (it would collapse or self-intersect)',offsetUnsupported:'this type cannot be offset (line/polyline/closed only)',offsetSideErr:'click away from the line itself to choose a side',
- sel:'selected',noSel:'Nothing selected — click an entity or drag a window',type:'Type',color:'Color',
- length:'Length',bbox:'Bounding box',vertices:'Vertices',grid:'GRID',snap:'SNAP',ortho:'ORTHO',polar:'POLAR',
- fileGroup:'File',drawGroup:'Draw',modGroup:'Modify',viewGroup:'View',measGroup:'Measure',expGroup:'Export',
- newLayerName:'New layer name:',textPrompt:'Text:',modified:'modified, unsaved',ai:'AI'}};
+ar:{'app':'مِعمار','file':'ملف','edit':'تحرير','view':'عرض','draw':'رسم','modify':'تعديل','tools':'أدوات','open':'فتح…','newD':'جديد','sample':'العيّنة','saveDxf':'حفظ DXF','exportPng':'تصدير PNG','exportSvg':'تصدير SVG','undo':'تراجع','redo':'إعادة','del':'حذف','selAll':'تحديد الكل','selNone':'إلغاء التحديد','fit':'ملاءمة الكل','zoomW':'تكبير بنافذة','zoomIn':'تكبير','zoomOut':'تصغير','zoomP':'العرض السابق','pan':'تحريك','line':'خط','pline':'خط متعدد','rect':'مستطيل','circle':'دائرة','arc':'قوس','text':'نص','point':'نقطة','move':'نقل','copy':'نسخ','rotate':'تدوير','mirror':'مرآة','offset':'إزاحة موازية','measure':'قياس مسافة','area':'قياس مساحة','erase':'ممحاة','layers':'الطبقات','props':'الخصائص','info':'معلومات','addLayer':'+ طبقة','all':'الكل','none':'لا شيء','isolate':'عزل','layer':'الطبقة','count':'العدد','current':'الحالية','search':'بحث في الطبقات…','drop':'أفلت مخطط DXF أو DWG هنا','drop2':'أو افتح ملفًا — وابدأ الرسم مباشرة بأدوات اليسار','ready':'جاهز','entities':'كيانًا','segments':'قطعة','layersN':'طبقة','parse':'التحليل','unsupported':'لم يُرسم (محسوب لا صامت)','units':'وحدة الإدخال','noFile':'افتح مخططًا أو ارسم أولًا','noDwg':'DWG يحتاج محوّل LibreDWG المضمّن ولم يُعثر عليه في هذه النسخة — لم يُفتح شيء. حوّل إلى DXF أو أعد تثبيت مِعمار.','dwgFail':'فشل تحويل DWG: ','readFail':'تعذّرت قراءة الملف: ','binaryDxf':'DXF الثنائي غير مدعوم بعد؛ احفظه DXF نصيًا.','saved':'حُفظ: ','dist':'المسافة','areaL':'المساحة','perim':'المحيط','viaDwg':'حُوّل من DWG عبر LibreDWG','cmd':'أمر:','cmdHint':'LINE · OFFSET · CIRCLE · 10,20 · @5,0 · Esc إلغاء','pFirst':'حدّد النقطة الأولى','pNext':'حدّد النقطة التالية (Enter إنهاء)','pCenter':'حدّد المركز','pRadius':'حدّد نصف القطر أو انقر نقطة','pCorner':'حدّد الركن المقابل','pText':'انقر موضع النص ثم اكتبه في سطر الأوامر','pBase':'حدّد نقطة الأساس','pDest':'حدّد نقطة الوجهة','pAngle':'حدّد زاوية التدوير أو انقر','pOffsetDist':'اكتب مسافة الإزاحة في سطر الأوامر ثم Enter','pOffsetPick':'انقر الكيان المراد إزاحته','pOffsetSide':'انقر جهة الإزاحة','offsetFail':'تعذّرت الإزاحة: ','offsetCollapse':'المسافة أكبر من أن يحتملها الشكل (ينهار أو يتقاطع مع نفسه)','offsetUnsupported':'هذا النوع لا يُزاح (خط/متعدد/مغلق فقط)','offsetSideErr':'انقر بعيدًا عن الخط نفسه لتحديد الجهة','sel':'محدد','noSel':'لا تحديد — انقر كيانًا أو اسحب نافذة','type':'النوع','color':'اللون','length':'الطول','bbox':'الإطار','vertices':'الرؤوس','grid':'شبكة','snap':'تثبيت','ortho':'تعامد','polar':'قطبي','fileGroup':'ملف','drawGroup':'رسم','modGroup':'تعديل','viewGroup':'عرض','measGroup':'قياس','expGroup':'تصدير','newLayerName':'اسم الطبقة الجديدة:','textPrompt':'النص:','modified':'معدّل غير محفوظ','ai':'الذكاء الاصطناعي','theme':'المظهر','numerals':'الأرقام','language':'اللغة','findTitle':'بحث في المخطط','findPlaceholder':'ابحث عن غرفة أو نص أو طبقة…','findPrev':'النتيجة السابقة (Shift+Enter)','findNext':'النتيجة التالية (Enter)','findClose':'إغلاق البحث','findHidden':'تضمين الطبقات المخفية','findNone':'لا نتائج','findLayer':'طبقة','findHiddenLayer':'مخفية','findMore':'تُعرض مجموعة من النتائج؛ تنقّل بالأسهم للوصول إلى الباقي.','aipProvider':'المزوّد','aipBase':'عنوان API','aipModel':'النموذج','aipKey':'مفتاح API','aipKeySet':'المفتاح محفوظ مشفرًا — اتركه فارغًا للإبقاء عليه','aipKeyEnv':'المفتاح من متغير بيئة','aipSave':'حفظ','aipModels':'جلب النماذج','aipCtx':'إرفاق ملخص المخطط','aipAsk':'اسأل / ارسم… مثال: ارسم مستطيلًا 10×5 عند الأصل ودائرة نصف قطرها 2 في مركزه','aipSend':'إرسال','aipAudit':'تدقيق المخطط','aipApply':'تطبيق الإجراءات','aipDiscard':'تجاهل','aipCopy':'نسخ الموجّه','aipPaste':'لصق الرد','aipThinking':'يفكر…','aipApplied':'طُبّق','aipActions':'إجراء مقترح — راجعه ثم طبّق (تراجع متاح)','aipManual':'الوضع اليدوي: انسخ الموجّه لأي محادثة ذكاء اصطناعي ثم الصق ردها هنا','aipErr':'خطأ: ','aipSavedCfg':'حُفظت إعدادات الذكاء الاصطناعي','aipNoKey':'أدخل مفتاح API أو اختر مزوّدًا محليًا/يدويًا','aipPrivacy':'لا يُرسل شيء إلا عند الإرسال، وملخص المخطط فقط إن فعّلته. المفتاح يُحفظ مشفرًا بسلسلة مفاتيح النظام.','provLocal':'محلي','provCustom':'نقطة نهاية مخصصة','provManual':'يدوي: نسخ ولصق','auditPrompt':'افحص هذا الرسم: الطبقات والنصوص وأي نقص أو تعارض ظاهر، واقترح التصحيحات دون رسم ما لم يُطلب.','find':'بحث في المخطط','findResults':'نتائج','langAuto':'تلقائي'},
+en:{'app':'Mi\'mar','file':'File','edit':'Edit','view':'View','draw':'Draw','modify':'Modify','tools':'Tools','open':'Open…','newD':'New','sample':'Sample','saveDxf':'Save DXF','exportPng':'Export PNG','exportSvg':'Export SVG','undo':'Undo','redo':'Redo','del':'Delete','selAll':'Select all','selNone':'Clear selection','fit':'Zoom extents','zoomW':'Zoom window','zoomIn':'Zoom in','zoomOut':'Zoom out','zoomP':'Previous view','pan':'Pan','line':'Line','pline':'Polyline','rect':'Rectangle','circle':'Circle','arc':'Arc','text':'Text','point':'Point','move':'Move','copy':'Copy','rotate':'Rotate','mirror':'Mirror','offset':'Offset','measure':'Distance','area':'Area','erase':'Erase','layers':'Layers','props':'Properties','info':'Info','addLayer':'+ Layer','all':'All','none':'None','isolate':'Isolate','layer':'Layer','count':'Count','current':'Current','search':'Search layers…','drop':'Drop a DXF or DWG drawing here','drop2':'or open a file — drawing tools are on the left','ready':'Ready','entities':'entities','segments':'segments','layersN':'layers','parse':'parse','unsupported':'not rendered (counted, not silent)','units':'INSUNITS','noFile':'Open a drawing or draw first','noDwg':'DWG needs the bundled LibreDWG converter, not found in this build — nothing was opened. Convert to DXF or reinstall Mi\'mar.','dwgFail':'DWG conversion failed: ','readFail':'Could not read file: ','binaryDxf':'Binary DXF is not supported yet; save as ASCII DXF.','saved':'Saved: ','dist':'Distance','areaL':'Area','perim':'Perimeter','viaDwg':'converted from DWG via LibreDWG','cmd':'Command:','cmdHint':'LINE · OFFSET · CIRCLE · 10,20 · @5,0 · Esc cancels','pFirst':'Specify first point','pNext':'Specify next point (Enter to finish)','pCenter':'Specify center','pRadius':'Specify radius or pick a point','pCorner':'Specify opposite corner','pText':'Pick text position, then type it in the command line','pBase':'Specify base point','pDest':'Specify destination point','pAngle':'Specify rotation angle or pick','pOffsetDist':'Type the offset distance in the command line, then Enter','pOffsetPick':'Click the object to offset','pOffsetSide':'Click the side to offset toward','offsetFail':'Offset failed: ','offsetCollapse':'distance too large for this shape (it would collapse or self-intersect)','offsetUnsupported':'this type cannot be offset (line/polyline/closed only)','offsetSideErr':'click away from the line itself to choose a side','sel':'selected','noSel':'Nothing selected — click an entity or drag a window','type':'Type','color':'Color','length':'Length','bbox':'Bounding box','vertices':'Vertices','grid':'GRID','snap':'SNAP','ortho':'ORTHO','polar':'POLAR','fileGroup':'File','drawGroup':'Draw','modGroup':'Modify','viewGroup':'View','measGroup':'Measure','expGroup':'Export','newLayerName':'New layer name:','textPrompt':'Text:','modified':'modified, unsaved','ai':'AI','theme':'Theme','numerals':'Numerals','language':'Language','findTitle':'Find in drawing','findPlaceholder':'Find a room, text or layer…','findPrev':'Previous result (Shift+Enter)','findNext':'Next result (Enter)','findClose':'Close search','findHidden':'Include hidden layers','findNone':'No results','findLayer':'Layer','findHiddenLayer':'hidden','findMore':'Showing some results; use the arrows to reach the others.','aipProvider':'Provider','aipBase':'API base URL','aipModel':'Model','aipKey':'API key','aipKeySet':'Key saved encrypted — leave blank to keep it','aipKeyEnv':'Key from environment variable','aipSave':'Save','aipModels':'Fetch models','aipCtx':'Attach drawing summary','aipAsk':'Ask / draw… e.g. draw a 10x5 rectangle at origin with a radius-2 circle at its centre','aipSend':'Send','aipAudit':'Audit drawing','aipApply':'Apply actions','aipDiscard':'Discard','aipCopy':'Copy prompt','aipPaste':'Paste reply','aipThinking':'Thinking…','aipApplied':'Applied','aipActions':'proposed action(s) — review, then apply (undo available)','aipManual':'Manual mode: copy the prompt to any AI chat, then paste its reply here','aipErr':'Error: ','aipSavedCfg':'AI settings saved','aipNoKey':'Enter an API key, or choose a local/manual provider','aipPrivacy':'Nothing is sent until you press Send, and only the drawing summary if enabled. The key is stored encrypted in the OS keychain.','provLocal':'local','provCustom':'Custom endpoint','provManual':'Manual: copy and paste','auditPrompt':'Audit this drawing: layers, text, visible omissions or conflicts, and suggest corrections without drawing unless asked.','find':'Find in drawing','findResults':'results','langAuto':'Auto'}};
 const LANGS=[['auto','تلقائي / Auto'],['ar','العربية'],['en','English'],['fr','Français'],
  ['de','Deutsch'],['es','Español'],['ur','اردو'],['id','Bahasa Indonesia'],['fa','فارسی'],
  ['ps','پښتو'],['tr','Türkçe'],['pt','Português'],['zh-CN','简体中文'],['zh-TW','繁體中文'],
@@ -910,7 +864,7 @@ function handleResult(r){
   openText(r.name,r.text,r.viaDwg);
 }
 window.mimar.onOpenDrawing(handleResult);
-window.mimar.onLocale(loc=>{if(loc&&loc.toLowerCase().startsWith('ar')&&lang!=='ar'){lang='ar';applyLang();}}); // Arabic-first identity; EN via toggle
+window.mimar.onLocale(loc=>{if(langPref==='auto'&&loc&&loc.toLowerCase().startsWith('ar')&&lang!=='ar'){lang='ar';applyLang();}}); // Arabic-first only while following the system language
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',async e=>{e.preventDefault();
   const f=e.dataTransfer.files[0];if(!f)return;
@@ -953,8 +907,19 @@ async function exportGLB(directPath){
   if(!model)return toast(t('noFile'));
   return saveOut(baseName()+'.glb',window.MimarDXF.exportGLB(model,visible,baseName()),true,directPath);
 }
+function providerLabel(p){
+  if(p.id==='ollama')return 'Ollama ('+t('provLocal')+')';
+  if(p.id==='lmstudio')return 'LM Studio ('+t('provLocal')+')';
+  if(p.id==='custom')return t('provCustom');
+  if(p.id==='manual')return t('provManual');
+  return p.name;
+}
 function applyLang(){
   refreshFind();
+  $('btnTheme').title=t('theme');$('btnTheme').setAttribute('aria-label',t('theme'));
+  $('numSel').title=t('numerals');$('numSel').setAttribute('aria-label',t('numerals'));
+  $('langSel').title=t('language');$('langSel').setAttribute('aria-label',t('language'));
+  if(langSel.options.length)langSel.options[0].textContent=t('langAuto');
   document.documentElement.lang=lang;
   document.documentElement.dir=RTL.has(lang)?'rtl':'ltr';
   buildChrome();buildLayers();buildProps();updateInfo();updateStatus();updateFileName();if($('aiBox')&&$('aiBox').innerHTML)buildAi();
@@ -978,7 +943,7 @@ let aiHistory=[],aiPending=null,aiCfg=null;
 const AI_L={
  ar:{provider:'المزوّد',base:'عنوان API',model:'النموذج',key:'مفتاح API',keySet:'المفتاح محفوظ مشفرًا — اتركه فارغًا للإبقاء عليه',keyEnv:'المفتاح من متغير بيئة',save:'حفظ',models:'جلب النماذج',ctx:'إرفاق ملخص المخطط',ask:'اسأل / ارسم… مثال: ارسم مستطيلًا 10×5 عند الأصل ودائرة نصف قطرها 2 في مركزه',send:'إرسال',audit:'تدقيق المخطط',apply:'تطبيق الإجراءات',discard:'تجاهل',copy:'نسخ الموجّه',paste:'لصق الرد',thinking:'يفكر…',applied:'طُبّق',actions:'إجراء مقترح — راجعه ثم طبّق (تراجع متاح)',manual:'الوضع اليدوي: انسخ الموجّه لأي محادثة ذكاء اصطناعي ثم الصق ردها هنا',err:'خطأ: ',savedCfg:'حُفظت إعدادات الذكاء الاصطناعي',noKey:'أدخل مفتاح API أو اختر مزوّدًا محليًا/يدويًا',privacy:'لا يُرسل شيء إلا عند الإرسال، وملخص المخطط فقط إن فعّلته. المفتاح يُحفظ مشفرًا بسلسلة مفاتيح النظام.'},
  en:{provider:'Provider',base:'API base URL',model:'Model',key:'API key',keySet:'Key saved encrypted — leave blank to keep it',keyEnv:'Key from environment variable',save:'Save',models:'Fetch models',ctx:'Attach drawing summary',ask:'Ask / draw… e.g. draw a 10x5 rectangle at origin with a radius-2 circle at its centre',send:'Send',audit:'Audit drawing',apply:'Apply actions',discard:'Discard',copy:'Copy prompt',paste:'Paste reply',thinking:'Thinking…',applied:'Applied',actions:'proposed action(s) — review, then apply (undo available)',manual:'Manual mode: copy the prompt to any AI chat, then paste its reply here',err:'Error: ',savedCfg:'AI settings saved',noKey:'Enter an API key, or choose a local/manual provider',privacy:'Nothing is sent until you press Send, and only the drawing summary if enabled. The key is stored encrypted in the OS keychain.'}};
-const at=k=>(AI_L[lang]||AI_L.en)[k]||AI_L.en[k]||k;
+const at=k=>t('aip'+k[0].toUpperCase()+k.slice(1));
 function aiContext(){
   if(!model)return null;
   const texts=model.prims.filter(p=>p.kind==='text').map(p=>p.text);
@@ -1060,7 +1025,7 @@ async function buildAi(){
   const provs=window.MimarAI.PROVIDERS;
   box.innerHTML=`
    <label class="ai-lab">${at('provider')}</label>
-   <select id="aiProvider" class="ai-in">${provs.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select>
+   <select id="aiProvider" class="ai-in">${provs.map(p=>`<option value="${p.id}">${escHtml(providerLabel(p))}</option>`).join('')}</select>
    <label class="ai-lab">${at('base')}</label><input id="aiBase" class="ai-in" dir="ltr">
    <label class="ai-lab">${at('model')}</label>
    <div class="ai-row"><input id="aiModel" class="ai-in" dir="ltr" list="aiModelList"><datalist id="aiModelList"></datalist>
@@ -1103,8 +1068,7 @@ async function buildAi(){
   $('aiInput').addEventListener('keydown',e=>{
     if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('aiSend').click();}});
   $('aiAudit').onclick=async()=>{await save();
-    aiSend(lang==='ar'?'دقّق هذا المخطط: الطبقات، النصوص، أي نقص أو تعارض ظاهر، واقترح إصلاحات دون رسم إلا إن طلبت.'
-      :'Audit this drawing: layers, texts, visible gaps or conflicts; suggest fixes, draw nothing unless asked.');};
+    aiSend(t('auditPrompt'));};
   $('aiCopy').onclick=async()=>{
     const msgs=[window.MimarAI.systemPrompt(lang)];
     if($('aiCtx').checked){const c=aiContext();if(c)msgs.push(c);}
@@ -1124,7 +1088,8 @@ const FIND_TEXT={
  ar:{title:'بحث في المخطط',placeholder:'ابحث عن غرفة أو نص أو طبقة…',prev:'النتيجة السابقة (Shift+Enter)',next:'النتيجة التالية (Enter)',close:'إغلاق البحث',hidden:'تضمين الطبقات المخفية',none:'لا نتائج',layer:'طبقة',hiddenLayer:'مخفية',results:'نتائج',more:'تُعرض مجموعة من النتائج؛ تنقّل بالأسهم للوصول إلى الباقي.'},
  en:{title:'Find in drawing',placeholder:'Find a room, text or layer…',prev:'Previous result (Shift+Enter)',next:'Next result (Enter)',close:'Close search',hidden:'Include hidden layers',none:'No results',layer:'Layer',hiddenLayer:'hidden',results:'results',more:'Showing some results; use the arrows to reach the others.'}
 };
-const ft=k=>(lang==='ar'?FIND_TEXT.ar:FIND_TEXT.en)[k];
+const FIND_KEY={title:'findTitle',placeholder:'findPlaceholder',prev:'findPrev',next:'findNext',close:'findClose',hidden:'findHidden',none:'findNone',layer:'findLayer',hiddenLayer:'findHiddenLayer',results:'findResults',more:'findMore'};
+const ft=k=>t(FIND_KEY[k]||k);
 IC.find='<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>';
 ACTIONS.find.ic='find';
 
@@ -1178,8 +1143,7 @@ function queueFindRefresh(){
 function refreshFind(){
   if(!findReady)return;
   const input=$('findInput');
-  // Search labels are available in Arabic and English.
-  for(const k of Object.keys(I18N))I18N[k].find=(k==='ar'?FIND_TEXT.ar:FIND_TEXT.en).title;
+  // Find labels come from each language dictionary (key find).
   input.placeholder=ft('placeholder');input.setAttribute('aria-label',ft('title'));
   $('findPanel').setAttribute('aria-label',ft('title'));
   for(const [id,k] of [['findPrev','prev'],['findNext','next'],['findClose','close']]){

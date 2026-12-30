@@ -276,4 +276,7 @@
     <string name="ai_copy">Copy prompt</string>
     <string name="ai_thinking">Thinking…</string>
     <string name="ai_privacy">Nothing is sent until you press Send.</string>
+    <string name="ai_prov_local">local</string>
+    <string name="ai_prov_custom">Custom</string>
+    <string name="ai_prov_manual">Manual: copy and paste</string>
 </resources>
