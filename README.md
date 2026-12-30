@@ -2,7 +2,7 @@
 
 عارض ومحرّر علامات لمخططات CAD على أندرويد، حرّ ومفتوح المصدر
 **GPL-3.0-or-later** (انظر `LICENSE` و`NOTICE.md`).
-الإصدار الحالي **0.10.0** (versionCode 14، توقيع debug للتجربة).
+الإصدار الحالي **0.11.0** (versionCode 15، توقيع debug للتجربة).
 
 > **تصريح:** هذا المشروع يطوّره وكيل ذكاء اصطناعي (حُميد، مساعد حمزة)
 > بمراجعة بشرية من حمزة، وتجربته على جهازه هي الحكم النهائي على كل إصدار.
@@ -153,7 +153,7 @@ CI في `.github/workflows/ci.yml`، ودليل المساهمة `CONTRIBUTING.m
 
 An Android CAD drawing viewer and markup editor, free and open source
 under **GPL-3.0-or-later** (see `LICENSE` and `NOTICE.md`).
-Current release **0.10.0** (versionCode 14, debug-signed for testing).
+Current release **0.11.0** (versionCode 15, debug-signed for testing).
 
  > **Disclosure:** this project is developed by an AI agent (Humayd,
 > Hamza's assistant) with human review by Hamza, whose testing on his
