@@ -20,6 +20,30 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" android:mimeType="*/*" android:pathPattern=".*\\.dxf" />
                 <data android:scheme="content" android:mimeType="*/*" android:pathPattern=".*\\.dwg" />
+                <data android:scheme="content" android:mimeType="*/*" android:pathPattern=".*\\.DXF" />
+                <data android:scheme="content" android:mimeType="*/*" android:pathPattern=".*\\.DWG" />
+                <data android:scheme="file" android:mimeType="*/*" android:pathPattern=".*\\.dxf" />
+                <data android:scheme="file" android:mimeType="*/*" android:pathPattern=".*\\.dwg" />
+                <data android:scheme="file" android:mimeType="*/*" android:pathPattern=".*\\.DXF" />
+                <data android:scheme="file" android:mimeType="*/*" android:pathPattern=".*\\.DWG" />
+            </intent-filter>
+            <!-- مزوّدات الملفات كثيرًا ما تعطي content:// بلا امتداد في المسار،
+                 فالمطابقة بالامتداد وحدها لا تُظهر «فتح بمِعمار». أنواع MIME
+                 الشائعة لـ DXF/DWG في مرشّح مستقل بلا pathPattern. -->
+            <intent-filter android:label="فتح بمِعمار">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/dxf" />
+                <data android:mimeType="application/x-dxf" />
+                <data android:mimeType="image/vnd.dxf" />
+                <data android:mimeType="application/dwg" />
+                <data android:mimeType="application/x-dwg" />
+                <data android:mimeType="image/vnd.dwg" />
+                <data android:mimeType="application/acad" />
+                <data android:mimeType="application/x-acad" />
+                <data android:mimeType="application/x-autocad" />
             </intent-filter>
         </activity>
         <service android:name=".DwgWorkerService" android:exported="false"
