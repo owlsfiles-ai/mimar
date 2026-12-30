@@ -194,3 +194,18 @@ console.log('AI OK');
   assert(u && u.text==='باب', 'UTF-8 Arabic stays UTF-8, got '+JSON.stringify(u && u.text));
   console.log('codepage ok');
 }
+// OCS extrusion (210/220/230). (0,0,1) unchanged; (0,0,-1) mirrors X.
+function ocsDxf(ents){ return ['0','SECTION','2','ENTITIES',...ents,'0','ENDSEC','0','EOF'].join('\n'); }
+function xsOf(p){ const xs=[]; for(let i=0;i<p.pts.length;i+=3) xs.push(p.pts[i]); return xs; }
+{ const normal=parseDXF(ocsDxf(['0','CIRCLE','8','0','10','5','20','0','40','2','210','0','220','0','230','1']));
+  assert(Math.abs(normal.bounds.minX-3)<1e-6 && Math.abs(normal.bounds.maxX-7)<1e-6,'circle extrusion +Z unchanged');
+  const mir=parseDXF(ocsDxf(['0','CIRCLE','8','0','10','5','20','0','40','2','210','0','220','0','230','-1']));
+  assert(Math.abs(mir.bounds.minX+7)<1e-6 && Math.abs(mir.bounds.maxX+3)<1e-6,'circle extrusion -Z mirrors x '+JSON.stringify(mir.bounds));
+  const arc=parseDXF(ocsDxf(['0','ARC','8','0','10','0','20','0','40','10','50','0','51','90','210','0','220','0','230','-1']));
+  assert(arc.bounds.maxX<1e-6 && arc.bounds.minX<-9.9 && arc.bounds.minY>-1e-6 && arc.bounds.maxY>9.9,'arc -Z is upper-left '+JSON.stringify(arc.bounds));
+  const lw=parseDXF(ocsDxf(['0','LWPOLYLINE','8','0','90','2','70','1','10','0','20','0','10','20','20','0','42','1','210','0','220','0','230','-1']));
+  assert(Math.abs(lw.bounds.minX+20)<1e-6 && Math.abs(lw.bounds.maxX)<1e-6 && lw.bounds.maxY>9.9,'lwpolyline -Z mirrors x '+JSON.stringify(lw.bounds));
+  const tx=parseDXF(ocsDxf(['0','TEXT','8','0','10','10','20','2','40','1','1','A','210','0','220','0','230','-1'])).prims.find(p=>p.kind==='text');
+  assert(tx && Math.abs(tx.x+10)<1e-9 && Math.abs(tx.rot-180)<1e-6,'text -Z x=-10 rot=180 '+JSON.stringify(tx));
+}
+console.log('ocs ok');

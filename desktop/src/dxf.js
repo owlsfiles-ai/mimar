@@ -136,6 +136,38 @@ function decodeDxfBytes(buf) {
     catch (e2) { return Buffer.from(bytes).toString('utf8'); }
   }
 }
+// OCS / extrusion (groups 210/220/230), Arbitrary Axis Algorithm.
+// Default (0,0,1) is identity, so ordinary drawings stay unchanged.
+function ocsOf(e){
+  if(get(e,210)===undefined && get(e,220)===undefined && get(e,230)===undefined) return null;
+  let nx=dxfNum(e,210,0), ny=dxfNum(e,220,0), nz=dxfNum(e,230,1);
+  let len=Math.hypot(nx,ny,nz);
+  if(!Number.isFinite(len) || len<1e-12) return null;
+  nx/=len; ny/=len; nz/=len;
+  if(Math.abs(nx)<1e-12 && Math.abs(ny)<1e-12 && nz>0) return null;
+  let ax, ay, az;
+  if(Math.abs(nx)<1/64 && Math.abs(ny)<1/64){ ax=[nz,0,-nx]; }
+  else { ax=[-ny,nx,0]; }
+  let al=Math.hypot(ax[0],ax[1],ax[2]);
+  if(al<1e-12){ ax=[1,0,0]; al=1; }
+  ax=[ax[0]/al, ax[1]/al, ax[2]/al];
+  ay=[ny*ax[2]-nz*ax[1], nz*ax[0]-nx*ax[2], nx*ax[1]-ny*ax[0]];
+  const det=ax[0]*ay[1]-ay[0]*ax[1];
+  return {ax, ay, az:[nx,ny,nz], mirror:det<0};
+}
+function ocsMap(o,p){
+  if(!o) return p;
+  const x=p[0], y=p[1], z=p[2]||0;
+  return [x*o.ax[0]+y*o.ay[0]+z*o.az[0], x*o.ax[1]+y*o.ay[1]+z*o.az[1], x*o.ax[2]+y*o.ay[2]+z*o.az[2], p[3]||0];
+}
+function ocsPts(o,vs){ return o? vs.map(p=>ocsMap(o,p)) : vs; }
+function ocsRot(o,deg){
+  if(!o) return deg;
+  const r=deg*DEG;
+  const dx=Math.cos(r)*o.ax[0]+Math.sin(r)*o.ay[0];
+  const dy=Math.cos(r)*o.ax[1]+Math.sin(r)*o.ay[1];
+  return Math.atan2(dy,dx)/DEG;
+}
 
 function parseDXF(text){
   if(text.startsWith('AutoCAD Binary DXF')) throw new Error('BINARY_DXF');
@@ -213,10 +245,10 @@ function parseDXF(text){
       addPrim({kind:kind||'line',pts:flat(T,vs),closed:!!closed,layer,color,_hidden:hiddenEnt||!ensureLayer(layer).visible}); };
     switch(e.type){
       case 'LINE': line([[dxfNum(e,10),dxfNum(e,20),dxfNum(e,30)],[dxfNum(e,11),dxfNum(e,21),dxfNum(e,31)]]); break;
-      case 'POINT': { const q=xf(T,[dxfNum(e,10),dxfNum(e,20),dxfNum(e,30)]);
+      case 'POINT': { const q=xf(T,ocsMap(ocsOf(e),[dxfNum(e,10),dxfNum(e,20),dxfNum(e,30)]));
         addPrim({kind:'point',pts:q,layer,color}); break; }
-      case 'CIRCLE': line(arcPts(dxfNum(e,10),dxfNum(e,20),dxfNum(e,30),dxfNum(e,40),0,360),true); break;
-      case 'ARC': line(arcPts(dxfNum(e,10),dxfNum(e,20),dxfNum(e,30),dxfNum(e,40),dxfNum(e,50),dxfNum(e,51))); break;
+      case 'CIRCLE': line(ocsPts(ocsOf(e),arcPts(dxfNum(e,10),dxfNum(e,20),dxfNum(e,30),dxfNum(e,40),0,360)),true); break;
+      case 'ARC': line(ocsPts(ocsOf(e),arcPts(dxfNum(e,10),dxfNum(e,20),dxfNum(e,30),dxfNum(e,40),dxfNum(e,50),dxfNum(e,51)))); break;
       case 'ELLIPSE': { const cx=dxfNum(e,10),cy=dxfNum(e,20),cz=dxfNum(e,30);
         const mx=dxfNum(e,11),my=dxfNum(e,21),ratio=dxfNum(e,40,1);
         let a0=dxfNum(e,41),a1=dxfNum(e,42); if(a1<=a0)a1+=2*Math.PI;
@@ -227,13 +259,14 @@ function parseDXF(text){
         line(vs, Math.abs(a1-a0-2*Math.PI)<1e-6); break; }
       case 'LWPOLYLINE': { const vs=points(e); const closed=!!(dxfNum(e,70,0)&1);
         const z=dxfNum(e,38,0); vs.forEach(v=>v[2]=z);
-        line(bulgeExpand(vs,closed),closed); break; }
+        line(ocsPts(ocsOf(e),bulgeExpand(vs,closed)),closed); break; }
       case 'POLYLINE': break; // vertices follow as VERTEX, handled by caller grouping
       case 'SOLID': case '3DFACE': { let vs=[[dxfNum(e,10),dxfNum(e,20),dxfNum(e,30)],[dxfNum(e,11),dxfNum(e,21),dxfNum(e,31)],
           [dxfNum(e,12),dxfNum(e,22),dxfNum(e,32)],[dxfNum(e,13),dxfNum(e,23),dxfNum(e,33)]];
         // DXF SOLID order is 1,2,4,3 for a quad
         if(e.type==='SOLID') vs=[vs[0],vs[1],vs[3],vs[2]];
         if(vs[3][0]===vs[2][0]&&vs[3][1]===vs[2][1]) vs=vs.slice(0,3);
+        if(e.type==='SOLID') vs=ocsPts(ocsOf(e),vs);
         addPrim({kind:'fill',pts:flat(T,vs),closed:true,layer,color}); break; }
       case 'TEXT': case 'ATTRIB': case 'ATTDEF': {
         let s=(get(e,1)||'').trim();
@@ -241,17 +274,19 @@ function parseDXF(text){
           s=(attribs&&attribs[tag])||s; if(!s) break; }
         if(!s) break;
         const aligned=(dxfNum(e,72,0)!==0||dxfNum(e,73,0)!==0)&&get(e,11)!==undefined;
-        const q=xf(T,aligned?[dxfNum(e,11),dxfNum(e,21),dxfNum(e,31)]:[dxfNum(e,10),dxfNum(e,20),dxfNum(e,30)]);
+        const o=ocsOf(e);
+        const q=xf(T,ocsMap(o,aligned?[dxfNum(e,11),dxfNum(e,21),dxfNum(e,31)]:[dxfNum(e,10),dxfNum(e,20),dxfNum(e,30)]));
         const scale=Math.hypot(T.a,T.b)||1;
         addPrim({kind:'text',x:q[0],y:q[1],h:Math.max(dxfNum(e,40,1)*scale,1e-9),
-          text:cleanMText(s),rot:(dxfNum(e,50,0)+Math.atan2(T.b,T.a)/DEG),layer,color}); break; }
+          text:cleanMText(s),rot:(ocsRot(o,dxfNum(e,50,0))+Math.atan2(T.b,T.a)/DEG),layer,color}); break; }
       case 'MTEXT': { const parts=[]; for(const [c,v] of e.g) if(c===3||c===1) parts.push(v);
         const s=cleanMText(parts.join('')); if(!s)break;
         const aligned=(dxfNum(e,72,0)!==0||dxfNum(e,73,0)!==0)&&get(e,11)!==undefined;
-        const q=xf(T,aligned?[dxfNum(e,11),dxfNum(e,21),dxfNum(e,31)]:[dxfNum(e,10),dxfNum(e,20),dxfNum(e,30)]);
+        const o=ocsOf(e);
+        const q=xf(T,ocsMap(o,aligned?[dxfNum(e,11),dxfNum(e,21),dxfNum(e,31)]:[dxfNum(e,10),dxfNum(e,20),dxfNum(e,30)]));
         const scale=Math.hypot(T.a,T.b)||1;
         addPrim({kind:'text',x:q[0],y:q[1],h:Math.max(dxfNum(e,40,1)*scale,1e-9),
-          text:s,rot:(dxfNum(e,50,0)+Math.atan2(T.b,T.a)/DEG),layer,color}); break; }
+          text:s,rot:(ocsRot(o,dxfNum(e,50,0))+Math.atan2(T.b,T.a)/DEG),layer,color}); break; }
       case 'SPLINE': { const ctrl=points(e,10), fit=points(e,11);
         let vs=(fit.length>=2?fit:ctrl);
         if(fit.length<2&&ctrl.length>2){ // Chaikin smoothing toward true curve
@@ -275,13 +310,22 @@ function parseDXF(text){
         if(depth>16){ unsupported['INSERT(depth)']=(unsupported['INSERT(depth)']||0)+1; break; }
         const cols=Math.max(1,dxfNum(e,70,1)|0), rows=Math.max(1,dxfNum(e,71,1)|0);
         const csx=dxfNum(e,44,0), csy=dxfNum(e,45,0);
-        const sx=dxfNum(e,41,1), sy=dxfNum(e,42,1), sz=dxfNum(e,43,1), rot=dxfNum(e,50,0)*DEG;
+        const oIns=ocsOf(e);
+        const sx=dxfNum(e,41,1); let sy=dxfNum(e,42,1); const sz=dxfNum(e,43,1);
+        let rot=dxfNum(e,50,0)*DEG;
+        let ix=dxfNum(e,10), iy=dxfNum(e,20);
+        if(oIns){
+          const ip=ocsMap(oIns,[ix,iy,dxfNum(e,30)]);
+          ix=ip[0]; iy=ip[1];
+          rot=ocsRot(oIns,dxfNum(e,50,0))*DEG;
+          if(oIns.mirror) sy=-sy;
+        }
         const cos=Math.cos(rot), sin=Math.sin(rot);
         const at=Object.assign({},attribs||{},{__layer:layer==='0'?(attribs&&attribs.__layer):layer});
         for(let rI=0;rI<rows;rI++) for(let cI=0;cI<cols;cI++){
           const local={a:cos*sx,b:sin*sx,c:-sin*sy,d:cos*sy,
-            tx:dxfNum(e,10)+cI*csx*Math.cos(rot)-rI*csy*Math.sin(rot),
-            ty:dxfNum(e,20)+cI*csx*Math.sin(rot)+rI*csy*Math.cos(rot),sz,tz:dxfNum(e,30)};
+            tx:ix+cI*csx*Math.cos(rot)-rI*csy*Math.sin(rot),
+            ty:iy+cI*csx*Math.sin(rot)+rI*csy*Math.cos(rot),sz,tz:dxfNum(e,30)};
           const base={a:1,b:0,c:0,d:1,tx:-blk.base[0],ty:-blk.base[1],sz:1,tz:-blk.base[2]};
           const TT=compose(T,compose(local,base));
           convertList(blk.ents,TT,color,depth+1,at,true);
@@ -360,7 +404,8 @@ function parseDXF(text){
           const v=list[j]; vs.push([dxfNum(v,10),dxfNum(v,20),dxfNum(v,30),dxfNum(v,42,0)]); j++; }
         const closed=!!(dxfNum(e,70,0)&1);
         let layer=(get(e,8)||'0').trim(); if(layer==='0'&&attribs&&attribs.__layer)layer=attribs.__layer; ensureLayer(layer);
-        if(vs.length>=2) addPrim({kind:'line',pts:flat(T,bulgeExpand(vs,closed)),closed,layer,color:colorOf(e,layer,inheritColor)});
+        const is3d=!!(dxfNum(e,70,0)&8);
+        if(vs.length>=2) addPrim({kind:'line',pts:flat(T,is3d?bulgeExpand(vs,closed):ocsPts(ocsOf(e),bulgeExpand(vs,closed))),closed,layer,color:colorOf(e,layer,inheritColor)});
         idx=j-1; continue;
       }
       if(e.type==='INSERT'){
