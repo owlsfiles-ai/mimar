@@ -179,3 +179,18 @@ assert(AI.checkBaseUrl('http://[fd00::1]:11434',false)===null,'ipv6 ula local ok
 assert(AI.checkBaseUrl('http://[fc:1::1]:11434',false)!==null,'malformed ipv6 prefix blocked');
 assert(AI.checkBaseUrl('http://[fe80::1]:11434',false)===null,'ipv6 link-local ok');
 console.log('AI OK');
+
+// Windows-1256 Arabic DXF must not become replacement characters
+{ const { decodeDxfBytes } = require('../src/dxf.js');
+  const arabic = Buffer.from([0xc8,0xc7,0xc8]); // باب in windows-1256
+  const head = Buffer.from('0\nSECTION\n2\nHEADER\n9\n$DWGCODEPAGE\n3\nANSI_1256\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nTEXT\n8\n0\n10\n0\n20\n0\n40\n1\n1\n','ascii');
+  const tail = Buffer.from('\n0\nENDSEC\n0\nEOF\n','ascii');
+  const decoded = decodeDxfBytes(Buffer.concat([head, arabic, tail]));
+  const parsed = parseDXF(decoded);
+  const txt = parsed.prims.find(p=>p.kind==='text');
+  assert(txt && txt.text==='باب', 'ANSI_1256 Arabic text, got '+JSON.stringify(txt && txt.text));
+  const utf = Buffer.from('0\nSECTION\n2\nENTITIES\n0\nTEXT\n8\n0\n10\n0\n20\n0\n40\n1\n1\nباب\n0\nENDSEC\n0\nEOF\n','utf8');
+  const u = parseDXF(decodeDxfBytes(utf)).prims.find(p=>p.kind==='text');
+  assert(u && u.text==='باب', 'UTF-8 Arabic stays UTF-8, got '+JSON.stringify(u && u.text));
+  console.log('codepage ok');
+}

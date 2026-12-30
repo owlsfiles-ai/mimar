@@ -4,6 +4,7 @@ const { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage } = require('elec
 const http = require('http');
 const https = require('https');
 const AI = require('./ai.js');
+const { decodeDxfBytes } = require('./dxf.js');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
@@ -69,13 +70,13 @@ async function readDrawing(file) {
     const r = await convertDwg(file);
     if (r.error) return r;
     try {
-      const text = fs.readFileSync(r.dxfPath, 'utf8');
+      const text = decodeDxfBytes(fs.readFileSync(r.dxfPath));
       return { name: path.basename(file), text, viaDwg: true };
     } finally {
       fs.rm(r.tmpDir, { recursive: true, force: true }, () => {});
     }
   }
-  return { name: path.basename(file), text: fs.readFileSync(file, 'utf8') };
+  return { name: path.basename(file), text: decodeDxfBytes(fs.readFileSync(file)) };
 }
 
 function createWindow() {
@@ -212,7 +213,7 @@ ipcMain.handle('sample', async () => {
   const candidates = [path.join(__dirname, '..', 'samples', 'mimar-sample.dxf'),
     path.join(process.resourcesPath || '', 'app.asar.unpacked', 'samples', 'mimar-sample.dxf')];
   for (const p of candidates) if (fs.existsSync(p))
-    return { name: 'mimar-sample.dxf', text: fs.readFileSync(p, 'utf8') };
+    return { name: 'mimar-sample.dxf', text: decodeDxfBytes(fs.readFileSync(p)) };
   return { error: 'READ_FAILED', detail: 'sample not found' };
 });
 
