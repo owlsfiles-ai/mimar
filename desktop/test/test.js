@@ -209,3 +209,25 @@ function xsOf(p){ const xs=[]; for(let i=0;i<p.pts.length;i+=3) xs.push(p.pts[i]
   assert(tx && Math.abs(tx.x+10)<1e-9 && Math.abs(tx.rot-180)<1e-6,'text -Z x=-10 rot=180 '+JSON.stringify(tx));
 }
 console.log('ocs ok');
+// export keeps LWPOLYLINE bulge and writes CIRCLE/ARC instead of segments
+function expDxf(ents){ return ['0','SECTION','2','ENTITIES',...ents,'0','ENDSEC','0','EOF'].join('\n'); }
+{ const m=parseDXF(expDxf(['0','LWPOLYLINE','8','0','90','2','70','1','10','0','20','0','10','20','20','0','42','1']));
+  const out=exportDXF(m,null);
+  assert(/(^|\n)42\n1(\n|$)/.test(out),'export writes bulge 1');
+  const back=parseDXF(out);
+  assert(Math.abs(back.bounds.maxY-10)<0.05 && Math.abs(back.bounds.minY)<1e-6,'bulge +1 round trip '+JSON.stringify(back.bounds));
+  const n=parseDXF(expDxf(['0','LWPOLYLINE','8','0','90','2','70','1','10','0','20','0','10','20','20','0','42','-1']));
+  const nout=exportDXF(n,null);
+  assert(/(^|\n)42\n-1(\n|$)/.test(nout),'export writes bulge -1');
+  const nb=parseDXF(nout);
+  assert(Math.abs(nb.bounds.minY+10)<0.05 && Math.abs(nb.bounds.maxY)<1e-6,'bulge -1 round trip '+JSON.stringify(nb.bounds));
+  const c=exportDXF(parseDXF(expDxf(['0','CIRCLE','8','0','10','5','20','1','40','2'])),null);
+  assert(/(^|\n)CIRCLE\n/.test(c) && !/(^|\n)LWPOLYLINE\n/.test(c),'circle exported as CIRCLE');
+  const a=exportDXF(parseDXF(expDxf(['0','ARC','8','0','10','0','20','0','40','5','50','0','51','90'])),null);
+  assert(/(^|\n)ARC\n/.test(a),'arc exported as ARC');
+  const moved=parseDXF(expDxf(['0','CIRCLE','8','0','10','0','20','0','40','2']));
+  for(let i=0;i<moved.prims[0].pts.length;i+=3) moved.prims[0].pts[i]+=10;
+  const mout=exportDXF(moved,null);
+  assert(!/(^|\n)CIRCLE\n/.test(mout),'edited circle falls back to polyline');
+}
+console.log('export curves ok');

@@ -65,7 +65,8 @@ data class CircleE(val c: Pt, val r: Double, val a0: Double = 0.0, val a1: Doubl
     override fun bounds() = doubleArrayOf(c.x-r,c.y-r,c.x+r,c.y+r)
     override fun snaps() = listOf(c) + listOf(a0,a1).map { Pt(c.x+r*cos(Math.toRadians(it)), c.y+r*sin(Math.toRadians(it))) }
     override fun describe() = "$kind نصف قطره ${fmt(r)} ومركزه (${fmt(c.x)}, ${fmt(c.y)})" }
-data class PolyE(val pts: List<Pt>, val closed: Boolean, override val layer: String, override val color: Int) : Ent() {
+data class PolyE(val pts: List<Pt>, val closed: Boolean, override val layer: String, override val color: Int,
+    val srcVerts: List<Pair<Pt, Double>>? = null, val srcSig: String? = null) : Ent() {
     override val kind = "متعدد خطوط"
     override fun bounds(): DoubleArray { var b = doubleArrayOf(1e18,1e18,-1e18,-1e18)
         for (p in pts) { b[0]=min(b[0],p.x); b[1]=min(b[1],p.y); b[2]=max(b[2],p.x); b[3]=max(b[3],p.y) }; return b }
@@ -595,7 +596,12 @@ object DxfParser {
                     else {
                         val o = ocsOf(r)
                         val mapped = if (o == null) pts else pts.map { o.map(it.x, it.y, r.d(38, 0.0)) }
-                        listOf(PolyE(mapped, closed, layer, r.color()))
+                        // احفظ الانتفاخ الأصلي للتصدير فقط إن لم يُحوَّل OCS:
+                        // srcVerts بإحداثيات OCS، والتصدير يكتبها كما هي.
+                        val keep = o == null && verts.any { it.second != 0.0 && it.second.isFinite() }
+                        listOf(PolyE(mapped, closed, layer, r.color(),
+                            if (keep) verts.map { it.first to it.second } else null,
+                            if (keep) polySig(mapped) else null))
                     } } }
             "ELLIPSE" -> { val c = r.pt(10,20); val maj = r.pt(11,21)
                 if (c == null || maj == null) skip() else {
@@ -772,4 +778,11 @@ fun Ent.describeWith(t: (String, Array<out Any>) -> String): String = when (this
     is PointE -> t("desc_point", arrayOf(fmt(p.x), fmt(p.y)))
     is FillE -> t("desc_poly", arrayOf(paths.sumOf { it.size }, patternName))
     is MaskE -> t("desc_poly", arrayOf(pts.size, kind))
+}
+
+internal fun polySig(pts: List<Pt>): String {
+    val sb = StringBuilder()
+    sb.append(pts.size).append(':')
+    for (p in pts) sb.append(String.format(java.util.Locale.ROOT, "%.6f,%.6f,", p.x, p.y))
+    return sb.toString()
 }
