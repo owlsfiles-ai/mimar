@@ -140,7 +140,7 @@ function refreshCounts(){ const m=new Map();
   for(const L of model.layers)L.count=m.get(L.name)||0;
   model.entityCount=model.prims.length;
   model.segments=model.prims.reduce((s,p)=>s+(p.pts?Math.max(0,p.pts.length/3-1)+(p.closed?1:0):0),0); }
-function rebuildVisible(){ bumpScene(); visPrims=model?model.prims.filter(p=>visible.has(p.layer)):[]; }
+function rebuildVisible(){ bumpScene(); visPrims=model?model.prims.filter(p=>visible.has(p.layer)):[]; queueFindRefresh(); }
 function pushUndo(){ undoStack.push(JSON.stringify(model.prims)); if(undoStack.length>40)undoStack.shift(); redoStack=[]; }
 function restorePrims(json){ model.prims=JSON.parse(json); selection.clear();
   for(const p of model.prims)p.bb=primBBox(p);
@@ -152,7 +152,7 @@ function updateFileName(){ $('fileName').textContent=(fileName||t('newD'))+(dirt
 // ---------- chrome: menus, ribbon, palette, toggles ----------
 const ACTIONS={
  open:{ic:'open',k:'Ctrl+O',fn:async()=>handleResult(await window.mimar.openDialog())},
- newD:{ic:'newD',k:'Ctrl+N',fn:()=>{model=emptyModel();fileName='';dirty=false;selection.clear();draft=[];
+ newD:{ic:'newD',k:'Ctrl+N',fn:()=>{resetFind();model=emptyModel();fileName='';dirty=false;selection.clear();draft=[];
    visible=new Set(['0']);currentLayer='0';undoStack=[];redoStack=[];
    rebuildVisible();buildLayers();buildProps();buildSnapIndex();fitView();updateInfo();updateFileName();
    $('dropHint').style.display='none';}},
@@ -160,6 +160,7 @@ const ACTIONS={
  saveDxf:{ic:'save',k:'Ctrl+S',fn:()=>exportDXF()},
  exportPng:{ic:'png',fn:()=>exportPNG()},exportSvg:{ic:'png',fn:()=>exportSVG()},
  exportObj:{ic:'obj',fn:()=>exportOBJ()},exportGlb:{ic:'obj',fn:()=>exportGLB()},
+ find:{ic:'zoomIn',k:'Ctrl+F',fn:()=>openFind()},
  undo:{ic:'undo',k:'Ctrl+Z',fn:()=>{if(!undoStack.length)return;redoStack.push(JSON.stringify(model.prims));restorePrims(undoStack.pop());dirty=true;updateFileName();}},
  redo:{ic:'redo',k:'Ctrl+Y',fn:()=>{if(!redoStack.length)return;undoStack.push(JSON.stringify(model.prims));restorePrims(redoStack.pop());dirty=true;updateFileName();}},
  del:{ic:'erase',k:'Del',fn:deleteSelection},
@@ -188,7 +189,7 @@ const ACTIONS={
  measure:{ic:'measure',k:'DI',fn:()=>setTool('measure')},
  area:{ic:'area',fn:()=>setTool('area')}};
 const MENUS=[['file',['open','newD','sample','-','saveDxf','exportPng','exportSvg','exportObj','exportGlb']],
- ['edit',['undo','redo','-','selAll','selNone','del']],
+ ['edit',['undo','redo','-','find','-','selAll','selNone','del']],
  ['view',['fit','zoomW','zoomIn','zoomOut','zoomP','pan']],
  ['draw',['line','pline','rect','circle','arc','text','point']],
  ['modify',['move','copy','rotate','mirror','offset','erase']],
@@ -196,7 +197,7 @@ const MENUS=[['file',['open','newD','sample','-','saveDxf','exportPng','exportSv
 const RIBBON=[['fileGroup',['open','newD','sample','saveDxf']],
  ['drawGroup',['line','pline','rect','circle','arc','text','point']],
  ['modGroup',['move','copy','rotate','mirror','offset','erase','undo','redo']],
- ['viewGroup',['fit','zoomW','zoomIn','zoomOut','pan']],
+ ['viewGroup',['fit','zoomW','zoomIn','zoomOut','pan','find']],
  ['measGroup',['measure','area']],
  ['expGroup',['exportPng','exportSvg']]];
 const PALETTE=['select','pan','-','line','pline','rect','circle','arc','text','point','-','move','copy','rotate','mirror','offset','erase','-','measure','area'];
@@ -475,6 +476,7 @@ function render(){
     if(p.pts){ctx.fillStyle='#d4af37';const n=p.pts.length/3;
       const idx=n<=12?[...Array(n).keys()]:[0,n-1];
       for(const i of idx)ctx.fillRect(w2sx(p.pts[i*3])-3,w2sy(p.pts[i*3+1])-3,6,6);} }
+  drawFindHighlight();
   // draft preview
   if(draft.length&&mouse.in){
     const cur=effectivePoint(mouse.wx,mouse.wy);
@@ -828,6 +830,7 @@ function runCommand(raw){
     if(om){setTool('offset');offsetDist=parseFloat(om[1]);
       setPrompt(t('offset')+' — '+(offsetTarget?t('pOffsetSide'):t('pOffsetPick')));return;} }
   if(up==='ZOOM'||up==='Z'||up==='ZE'||up==='ZOOM E'){fitView(true);return;}
+  if(up==='FIND'||up.startsWith('FIND ')){openFind(s.slice(4).trim());return;}
   if(up==='UNDO'||up==='U'){ACTIONS.undo.fn();return;}
   if(up==='REDO'){ACTIONS.redo.fn();return;}
   if(up==='ALL'){ACTIONS.selAll.fn();return;}
@@ -895,6 +898,7 @@ function openText(name,text,viaDwg){
   rebuildVisible();buildLayers();buildProps();buildSnapIndex();
   $('dropHint').style.display='none';
   updateFileName();fitView();updateInfo();updateStatus();
+  resetFind();
   if(viaDwg)toast(t('viaDwg'),3000);
   return true;
 }
@@ -950,6 +954,7 @@ async function exportGLB(directPath){
   return saveOut(baseName()+'.glb',window.MimarDXF.exportGLB(model,visible,baseName()),true,directPath);
 }
 function applyLang(){
+  refreshFind();
   document.documentElement.lang=lang;
   document.documentElement.dir=RTL.has(lang)?'rtl':'ltr';
   buildChrome();buildLayers();buildProps();updateInfo();updateStatus();updateFileName();if($('aiBox')&&$('aiBox').innerHTML)buildAi();
@@ -1112,6 +1117,175 @@ async function buildAi(){
     aiLog('assistant',at('applied')+': '+num(n));aiShowPending({actions:[]});};
   $('aiDiscard').onclick=()=>aiShowPending({actions:[]});
 }
+
+// ---------- find in drawing ----------
+var findReady=false,findHits=[],findIndex=-1,findHit=null,findQueued=false;
+const FIND_TEXT={
+ ar:{title:'بحث في المخطط',placeholder:'ابحث عن غرفة أو نص أو طبقة…',prev:'النتيجة السابقة (Shift+Enter)',next:'النتيجة التالية (Enter)',close:'إغلاق البحث',hidden:'تضمين الطبقات المخفية',none:'لا نتائج',layer:'طبقة',hiddenLayer:'مخفية',results:'نتائج',more:'تُعرض مجموعة من النتائج؛ تنقّل بالأسهم للوصول إلى الباقي.'},
+ en:{title:'Find in drawing',placeholder:'Find a room, text or layer…',prev:'Previous result (Shift+Enter)',next:'Next result (Enter)',close:'Close search',hidden:'Include hidden layers',none:'No results',layer:'Layer',hiddenLayer:'hidden',results:'results',more:'Showing some results; use the arrows to reach the others.'}
+};
+const ft=k=>(lang==='ar'?FIND_TEXT.ar:FIND_TEXT.en)[k];
+IC.find='<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>';
+ACTIONS.find.ic='find';
+
+let findLayerCache={},findMeasureCanvas=null,findMeasureCache=new WeakMap();
+function measureFindText(p,lines,h){
+  const raw=lines.join('\n'),direction=document.documentElement.dir;
+  const cached=findMeasureCache.get(p);
+  if(cached&&cached.raw===raw&&cached.h===h&&cached.direction===direction)return cached.value;
+  if(!findMeasureCanvas)findMeasureCanvas=document.createElement('canvas');
+  const c=findMeasureCanvas.getContext('2d');
+  c.font=`100px "Noto Sans","Noto Sans Arabic",sans-serif`;
+  c.textAlign='left';
+  c.direction=direction==='rtl'?'rtl':'ltr';
+  let left=Infinity,right=-Infinity;
+  for(const ln of lines){
+    const m=c.measureText(ln);
+    const l=Number.isFinite(m.actualBoundingBoxLeft)?-m.actualBoundingBoxLeft:0;
+    const r=Number.isFinite(m.actualBoundingBoxRight)?m.actualBoundingBoxRight:m.width;
+    left=Math.min(left,l,0);right=Math.max(right,r,m.width);
+  }
+  if(!Number.isFinite(left)||!Number.isFinite(right)||right<=left)return null;
+  const value=[left*h/100,right*h/100];
+  findMeasureCache.set(p,{raw,h,direction,value});
+  return value;
+}
+function openFind(query){
+  if(!model){toast(t('noFile'));return;}
+  $('findPanel').hidden=false;
+  if(typeof query==='string'&&query){
+    if($('findInput').value!==query){findIndex=-1;findHit=null;}
+    $('findInput').value=query;
+  }
+  refreshFind();
+  $('findInput').focus();$('findInput').select();
+}
+function closeFind(){
+  $('findPanel').hidden=true;findHit=null;findIndex=-1;
+  if($('findPanel').contains(document.activeElement))document.activeElement.blur();
+  requestRender();
+}
+function resetFind(){
+  if(!findReady)return;
+  $('findInput').value='';$('findHidden').checked=false;
+  findHits=[];closeFind();
+}
+function queueFindRefresh(){
+  if(!findReady||findQueued)return;
+  findQueued=true;
+  queueMicrotask(()=>{findQueued=false;if(!$('findPanel').hidden)refreshFind();});
+}
+function refreshFind(){
+  if(!findReady)return;
+  const input=$('findInput');
+  // Search labels are available in Arabic and English.
+  for(const k of Object.keys(I18N))I18N[k].find=(k==='ar'?FIND_TEXT.ar:FIND_TEXT.en).title;
+  input.placeholder=ft('placeholder');input.setAttribute('aria-label',ft('title'));
+  $('findPanel').setAttribute('aria-label',ft('title'));
+  for(const [id,k] of [['findPrev','prev'],['findNext','next'],['findClose','close']]){
+    $(id).title=ft(k);$(id).setAttribute('aria-label',ft(k));
+  }
+  $('findHiddenLabel').textContent=ft('hidden');
+  if($('findPanel').hidden)return;
+  const previous=findHit;
+  findHits=window.MimarFind.search(model,input.value,visible,$('findHidden').checked);
+  findIndex=previous?findHits.findIndex(h=>h.kind===previous.kind&&
+    (h.kind==='text'?h.prim===previous.prim:h.layer===previous.layer)):-1;
+  findHit=findIndex>=0?findHits[findIndex]:null;
+  renderFindResults();requestRender();
+}
+function renderFindResults(){
+  const list=$('findResults');const scroll=list.scrollTop;list.textContent='';
+  const q=window.MimarFind.normalize($('findInput').value);
+  $('findCount').textContent=!q?'':!findHits.length?ft('none'):
+    (findIndex>=0?'\u2066'+num(findIndex+1)+' / '+num(findHits.length)+'\u2069':num(findHits.length));
+  $('findPrev').disabled=$('findNext').disabled=!findHits.length;
+  const pageSize=100,start=findIndex>=0?Math.floor(findIndex/pageSize)*pageSize:0;
+  const end=Math.min(findHits.length,start+pageSize);
+  for(let i=start;i<end;i++){
+    const h=findHits[i],b=document.createElement('button');
+    b.type='button';b.className='find-result'+(i===findIndex?' active':'');
+    const label=document.createElement('span');const lb=document.createElement('bdi');lb.textContent=h.label;label.appendChild(lb);
+    const sub=document.createElement('small');
+    const sb=document.createElement('bdi');sub.appendChild(sb);sb.textContent=(h.kind==='layer'?ft('layer'):String(h.layer||''))+
+      (visible.has(h.layer)?'':' · '+ft('hiddenLayer'));
+    b.append(label,sub);b.title=h.label;
+    if(i===findIndex)b.setAttribute('aria-current','true');
+    b.onclick=()=>goToFind(i);
+    list.appendChild(b);
+  }
+  $('findMore').textContent=findHits.length>pageSize?ft('more'):'';
+  list.scrollTop=scroll;
+  const active=list.querySelector('.active');
+  if(active){
+    const ar=active.getBoundingClientRect(),lr=list.getBoundingClientRect();
+    if(ar.top<lr.top)list.scrollTop-=lr.top-ar.top;
+    else if(ar.bottom>lr.bottom)list.scrollTop+=ar.bottom-lr.bottom;
+  }
+}
+function goToFind(i){
+  const h=findHits[i];if(!h||!model)return;
+  const bounds=window.MimarFind.hitBounds(h,model,measureFindText);
+  const panel=$('findPanel'),cr=canvas.getBoundingClientRect(),pr=panel.getBoundingClientRect();
+  const panelLeft=pr.left<cr.left+cr.width/2;
+  const reserved=panelLeft?Math.max(0,pr.right-cr.left):Math.max(0,cr.right-pr.left);
+  const next=window.MimarFind.focusView(bounds,W,H,h,reserved);
+  if(!next)return;
+  prevViews.push({...view});
+  if(!visible.has(h.layer)){
+    visible.add(h.layer);visibleChangedByFind();
+  }
+  if(reserved>0&&W-reserved>=W*0.4)
+    next.cx+=(panelLeft?-1:1)*(reserved/2)/next.scale;
+  view=next;findIndex=i;findHit=h;
+  forceCrisp=true;renderFindResults();requestRender();
+}
+function visibleChangedByFind(){rebuildVisible();buildLayers();}
+function navigateFind(delta){
+  if($('findPanel').hidden){openFind();return;}
+  refreshFind();
+  goToFind(window.MimarFind.step(findIndex,findHits.length,delta));
+}
+function drawFindHighlight(){
+  if(!findReady||!findHit||$('findPanel').hidden||!visible.has(findHit.layer))return;
+  let b;
+  if(findHit.kind==='layer'){
+    if(findLayerCache.hit!==findHit||findLayerCache.version!==sceneVersion)
+      findLayerCache={hit:findHit,version:sceneVersion,bounds:window.MimarFind.hitBounds(findHit,model,measureFindText)};
+    b=findLayerCache.bounds;
+  }else b=window.MimarFind.hitBounds(findHit,model,measureFindText);
+  if(!b)return;
+  const x=w2sx(b[0]),y=w2sy(b[3]),w=(b[2]-b[0])*view.scale,h=(b[3]-b[1])*view.scale;
+  ctx.save();ctx.setLineDash([]);
+  ctx.fillStyle=theme==='light'?'#1f9d7422':'#d4af3730';
+  ctx.strokeStyle=theme==='light'?'#126b4f':'#f0ce5a';ctx.lineWidth=2;
+  ctx.fillRect(x-6,y-6,Math.max(w,1)+12,Math.max(h,1)+12);
+  ctx.strokeRect(x-6,y-6,Math.max(w,1)+12,Math.max(h,1)+12);
+  if(Math.hypot(w,h)<40){ctx.beginPath();ctx.arc(x+w/2,y+h/2,22,0,Math.PI*2);ctx.stroke();}
+  ctx.restore();
+}
+$('findInput').addEventListener('input',()=>{findHit=null;findIndex=-1;refreshFind();});
+$('findHidden').addEventListener('change',()=>refreshFind());
+$('findPrev').onclick=()=>navigateFind(-1);
+$('findNext').onclick=()=>navigateFind(1);
+$('findClose').onclick=closeFind;
+$('findPanel').addEventListener('keydown',e=>{
+  if(e.isComposing){e.stopPropagation();return;}
+  if(e.key==='Escape'){e.preventDefault();closeFind();}
+  else if(e.key==='Enter'&&e.target.id==='findInput'){e.preventDefault();navigateFind(e.shiftKey?-1:1);}
+  e.stopPropagation();
+});
+$('findPanel').addEventListener('keyup',e=>{if(e.code==='Space')spaceDown=false;e.stopPropagation();});
+document.addEventListener('keydown',e=>{
+  const k=String(e.key||'').toLowerCase();
+  const isF=k==='f'||(e.code==='KeyF'&&!/^[a-z]$/.test(k));
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&isF){
+    e.preventDefault();e.stopImmediatePropagation();openFind();
+  }else if(e.key==='Escape'&&!$('findPanel').hidden){
+    e.preventDefault();e.stopImmediatePropagation();closeFind();
+  }
+},true);
+findReady=true;
 
 // ---------- init: new empty drawing so tools work immediately ----------
 model=emptyModel();visible=new Set(['0']);

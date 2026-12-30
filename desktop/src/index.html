@@ -30,6 +30,20 @@
     <div id="dropHint"></div>
     <div id="measureLabel" hidden></div>
     <div id="dynTip" hidden></div>
+    <section id="findPanel" role="search" hidden>
+      <div class="find-row">
+        <input id="findInput" type="search" autocomplete="off" spellcheck="false" dir="auto">
+        <button id="findPrev" class="sbtn" type="button">↑</button>
+        <button id="findNext" class="sbtn" type="button">↓</button>
+        <button id="findClose" class="sbtn" type="button">×</button>
+      </div>
+      <div class="find-meta">
+        <span id="findCount" role="status" aria-live="polite"></span>
+        <label><input id="findHidden" type="checkbox"> <span id="findHiddenLabel"></span></label>
+      </div>
+      <div id="findResults"></div>
+      <div id="findMore"></div>
+    </section>
   </div>
   <!-- Right dock: layers / properties -->
   <aside id="dock">
@@ -79,6 +93,7 @@
 <script src="i18n20.js"></script>
 <script src="geom.js"></script>
 <script src="ai.js"></script>
+<script src="find.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -7,6 +7,7 @@ const sample=fs.readFileSync(path.join(__dirname,'..','samples','mimar-sample.dx
 const m=parseDXF(sample);
 console.log('entities',m.entityCount,'prims',m.prims.length,'segments',m.segments,
   'layers',m.layers.length,'bounds',JSON.stringify(m.bounds),'unsupported',JSON.stringify(m.unsupported),'parseMs',m.parseMs);
+require('./find.test.js');
 // العيّنة الأصلية الجديدة (مركز حيّ ثقافي، tools/gen_mimar_sample.py):
 // 19 طبقة دلالية، 518 بدائية بعد توسع الكتل، صفر غير مدعوم
 assert(m.layers.length===19,'layers==19, got '+m.layers.length);
