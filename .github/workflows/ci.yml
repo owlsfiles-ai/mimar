@@ -15,13 +15,13 @@ jobs:
   android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fetch build tools (JDK17, Android SDK 35, kotlinc, JUnit)
         run: bash tools/setup-tools.sh
       - name: Build APK + unit tests + language keys
         run: bash android/build-manual.sh
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mimar-debug-apk
           path: dist/mimar-*-debug.apk
@@ -30,10 +30,10 @@ jobs:
   desktop:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
       - name: Syntax-check all desktop JS files
         working-directory: desktop
         run: for f in src/*.js test/*.js; do node --check "$f"; done
