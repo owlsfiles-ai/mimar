@@ -2,6 +2,53 @@
 package com.owl.mimar
 import kotlin.math.*
 
+
+/** OCS من اتجاه البثق 210/220/230 بخوارزمية المحور الاختياري.
+ *  (0,0,1) أو الغياب هوية، فلا تتغير الرسومات العادية. */
+internal class Ocs(val ax: DoubleArray, val ay: DoubleArray, val az: DoubleArray, val mirror: Boolean, val tilted: Boolean) {
+    fun map(x: Double, y: Double, z: Double = 0.0) = Pt(
+        x * ax[0] + y * ay[0] + z * az[0],
+        x * ax[1] + y * ay[1] + z * az[1])
+    fun rot(deg: Double): Double {
+        val r = Math.toRadians(deg)
+        val dx = cos(r) * ax[0] + sin(r) * ay[0]
+        val dy = cos(r) * ax[1] + sin(r) * ay[1]
+        return Math.toDegrees(atan2(dy, dx))
+    }
+}
+
+
+private fun ocsCirclePts(o: Ocs, c: Pt, r: Double, a0: Double, a1: Double): List<Pt> {
+    var sweep = a1 - a0
+    while (sweep <= 0) sweep += 360.0
+    if (sweep > 360.0) sweep = 360.0
+    val n = max(8, min(96, ceil(sweep / 9.0).toInt()))
+    val out = ArrayList<Pt>(n + 1)
+    for (i in 0..n) {
+        val a = Math.toRadians(a0 + sweep * i / n)
+        out.add(o.map(c.x + r * cos(a), c.y + r * sin(a)))
+    }
+    return out
+}
+
+internal fun ocsOf(r: DxfParser.Raw): Ocs? {
+    if (!r.has(210) && !r.has(220) && !r.has(230)) return null
+    var nx = r.d(210, 0.0); var ny = r.d(220, 0.0); var nz = r.d(230, 1.0)
+    var len = sqrt(nx * nx + ny * ny + nz * nz)
+    if (!len.isFinite() || len < 1e-12) return null
+    nx /= len; ny /= len; nz /= len
+    if (abs(nx) < 1e-12 && abs(ny) < 1e-12 && nz > 0) return null
+    var ax = if (abs(nx) < 1.0 / 64 && abs(ny) < 1.0 / 64)
+        doubleArrayOf(nz, 0.0, -nx) else doubleArrayOf(-ny, nx, 0.0)
+    var al = sqrt(ax[0] * ax[0] + ax[1] * ax[1] + ax[2] * ax[2])
+    if (al < 1e-12) { ax = doubleArrayOf(1.0, 0.0, 0.0); al = 1.0 }
+    ax = doubleArrayOf(ax[0] / al, ax[1] / al, ax[2] / al)
+    val ay = doubleArrayOf(ny * ax[2] - nz * ax[1], nz * ax[0] - nx * ax[2], nx * ax[1] - ny * ax[0])
+    val det = ax[0] * ay[1] - ay[0] * ax[1]
+    val tilted = abs(nx) > 1e-9 || abs(ny) > 1e-9
+    return Ocs(ax, ay, doubleArrayOf(nx, ny, nz), det < 0, tilted)
+}
+
 data class Pt(val x: Double, val y: Double) {
     operator fun plus(o: Pt) = Pt(x + o.x, y + o.y)
     fun dist(o: Pt) = hypot(x - o.x, y - o.y)
@@ -297,6 +344,9 @@ object DxfParser {
                     val lw = Raw("LWPOLYLINE")
                     lw.add(8, r.layer()); if (r.has(62)) lw.add(62, r.int(62).toString())
                     if (r.has(67)) lw.add(67, r.int(67).toString())
+                    if (r.has(210)) lw.add(210, r.d(210).toString())
+                    if (r.has(220)) lw.add(220, r.d(220).toString())
+                    if (r.has(230)) lw.add(230, r.d(230).toString())
                     lw.add(70, if ((flags and 1) == 1) "1" else "0")
                     for (i in polyPts.indices) {
                         val pt = polyPts[i]
@@ -321,7 +371,9 @@ object DxfParser {
                 } else {
                     budget.points -= polyPts.size
                     val sink = if (r.int(67) == 1) paper else out
-                    sink.add(PolyE(ArrayList(polyPts), (r.int(70) and 1) == 1,
+                    val o = if ((r.int(70) and 8) != 0) null else ocsOf(r)
+                    val mapped = if (o == null) ArrayList(polyPts) else polyPts.map { o.map(it.x, it.y) }
+                    sink.add(PolyE(mapped, (r.int(70) and 1) == 1,
                         intern(r.layer()), r.color()))
                     maybeChunk()
                 }
@@ -485,14 +537,32 @@ object DxfParser {
         return when (r.type) {
             "LINE" -> { val a = r.pt(10,20); val b = r.pt(11,21)
                 if (a != null && b != null) listOf(LineE(a,b,layer,r.color())) else skip() }
-            "CIRCLE" -> r.pt(10,20)?.let { listOf(CircleE(it, abs(r.d(40)), 0.0, 360.0, layer, r.color())) } ?: skip()
-            "ARC" -> r.pt(10,20)?.let { listOf(CircleE(it, abs(r.d(40)), r.d(50), r.d(51), layer, r.color())) } ?: skip()
-            "POINT" -> r.pt(10,20)?.let { listOf(PointE(it, layer, r.color())) } ?: skip()
+            "CIRCLE" -> r.pt(10,20)?.let { c0 ->
+                val o = ocsOf(r); val rad = abs(r.d(40))
+                if (o == null) listOf(CircleE(c0, rad, 0.0, 360.0, layer, r.color()))
+                else if (!o.tilted) listOf(CircleE(o.map(c0.x, c0.y), rad, 0.0, 360.0, layer, r.color()))
+                else listOf(PolyE(ocsCirclePts(o, c0, rad, 0.0, 360.0), true, layer, r.color()))
+            } ?: skip()
+            "ARC" -> r.pt(10,20)?.let { c0 ->
+                val o = ocsOf(r); val rad = abs(r.d(40)); var a0 = r.d(50); var a1 = r.d(51)
+                if (o == null) listOf(CircleE(c0, rad, a0, a1, layer, r.color()))
+                else if (!o.tilted) {
+                    if (o.mirror) { val t = 180.0 - a0; a0 = 180.0 - a1; a1 = t }
+                    listOf(CircleE(o.map(c0.x, c0.y), rad, a0, a1, layer, r.color()))
+                } else listOf(PolyE(ocsCirclePts(o, c0, rad, a0, a1), false, layer, r.color()))
+            } ?: skip()
+            "POINT" -> r.pt(10,20)?.let { p -> val o = ocsOf(r); listOf(PointE(if (o == null) p else o.map(p.x, p.y), layer, r.color())) } ?: skip()
             "TEXT", "ATTRIB", "ATTDEF" -> { val t = cleanText(r.s(1) ?: "")
-                if (t.isEmpty()) skip() else listOf(TextE(r.pt(10,20) ?: Pt(0.0,0.0), t, r.d(40, 1.0), r.d(50), layer, r.color())) }
+                if (t.isEmpty()) skip() else {
+                    val o = ocsOf(r); val p0 = r.pt(10,20) ?: Pt(0.0,0.0)
+                    listOf(TextE(if (o == null) p0 else o.map(p0.x, p0.y), t, r.d(40, 1.0), if (o == null) r.d(50) else o.rot(r.d(50)), layer, r.color()))
+                } }
             "MTEXT" -> { val sb = StringBuilder(); for ((c,v) in r.order) if (c == 3) sb.append(v)
                 sb.append(r.s(1) ?: ""); val t = cleanText(sb.toString())
-                if (t.isEmpty()) skip() else listOf(TextE(r.pt(10,20) ?: Pt(0.0,0.0), t, r.d(40, 1.0), r.d(50), layer, r.color())) }
+                if (t.isEmpty()) skip() else {
+                    val o = ocsOf(r); val p0 = r.pt(10,20) ?: Pt(0.0,0.0)
+                    listOf(TextE(if (o == null) p0 else o.map(p0.x, p0.y), t, r.d(40, 1.0), if (o == null) r.d(50) else o.rot(r.d(50)), layer, r.color()))
+                } }
             "LWPOLYLINE" -> { val verts = ArrayList<Pair<Pt,Double>>(); var x: Double? = null; var lastY: Double? = null
                 for ((c,v) in r.order) { when (c) {
                     10 -> x = v.trim().toDoubleOrNull()?.takeIf { it.isFinite() }
@@ -522,7 +592,11 @@ object DxfParser {
                                 pts.add(Pt(cx + r * cos(ang), cy + r * sin(ang))) } } }
                     if (!closed) pts.add(verts.last().first)
                     if (!chargePts(pts.size)) skip()
-                    else listOf(PolyE(pts, closed, layer, r.color())) } }
+                    else {
+                        val o = ocsOf(r)
+                        val mapped = if (o == null) pts else pts.map { o.map(it.x, it.y, r.d(38, 0.0)) }
+                        listOf(PolyE(mapped, closed, layer, r.color()))
+                    } } }
             "ELLIPSE" -> { val c = r.pt(10,20); val maj = r.pt(11,21)
                 if (c == null || maj == null) skip() else {
                     val ratio = r.d(40, 1.0); val a = hypot(maj.x, maj.y); val ang = atan2(maj.y, maj.x)
@@ -542,9 +616,17 @@ object DxfParser {
                     listOf(PolyE(listOf(ins, Pt(ins.x+10*sc,ins.y), Pt(ins.x+10*sc,ins.y+3*sc), Pt(ins.x,ins.y+3*sc)), true, layer, 1),
                         TextE(Pt(ins.x+0.3*sc,ins.y+sc), "XREF: " + (name ?: "?"), sc, r.d(50), layer, 1))
                 } else if (depth > 8) skip() else {
-                    val ins = r.pt(10,20) ?: Pt(0.0,0.0); val bp = blockBase[name] ?: Pt(0.0,0.0)
-                    val sx = r.d(41,1.0); val sy = r.d(42,1.0)
-                    val rot = Math.toRadians(r.d(50))
+                    val oIns = ocsOf(r)
+                    val ins0 = r.pt(10,20) ?: Pt(0.0,0.0)
+                    val ins = if (oIns == null) ins0 else oIns.map(ins0.x, ins0.y)
+                    val bp = blockBase[name] ?: Pt(0.0,0.0)
+                    val sx = r.d(41,1.0); var sy = r.d(42,1.0)
+                    var rotDeg = r.d(50)
+                    if (oIns != null) {
+                        rotDeg = oIns.rot(rotDeg)
+                        if (oIns.mirror) sy = -sy
+                    }
+                    val rot = Math.toRadians(rotDeg)
                     // ins + R*S*(p-bp): تدوير نقطة الأساس أيضًا
                     val base = Pt(ins.x - (bp.x*sx*cos(rot)-bp.y*sy*sin(rot)),
                                   ins.y - (bp.x*sx*sin(rot)+bp.y*sy*cos(rot)))
