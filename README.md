@@ -2,7 +2,7 @@
 
 عارض ومحرّر علامات لمخططات CAD على أندرويد، حرّ ومفتوح المصدر
 **GPL-3.0-or-later** (انظر `LICENSE` و`NOTICE.md`).
-الإصدار الحالي **0.11.0** (versionCode 15، توقيع debug للتجربة).
+الإصدار الحالي **0.11.1** أندرويد (versionCode 16، توقيع debug للتجربة، arm64-v8a فقط) و**0.3.1** حاسوب.
 
 > **تصريح:** هذا المشروع يطوّره وكيل ذكاء اصطناعي (حُميد، مساعد حمزة)
 > بمراجعة بشرية من حمزة، وتجربته على جهازه هي الحكم النهائي على كل إصدار.
@@ -18,7 +18,11 @@
 *معاينة العيّنة نفسها (`tools/render_sample_preview.py`، تشكيل واتجاه
 عربي سليم).*
 
-## الذكاء الاصطناعي بجميع الطرق (غير مُصدَر)
+## ما الجديد في 0.11.1 / 0.3.1
+
+توطين الواجهتين في 20 لغة (ترجمات آلية تحتاج مراجعة ناطقين)، بحث الحاسوب في النصوص والطبقات، Electron 45.8.3، تصدير DXF يحفظ bulge، اتجاه البثق OCS، فك `$DWGCODEPAGE`، وتشفير مفتاح الذكاء الاصطناعي في أندرويد بـKeystore AES-256-GCM واستبعاده من النسخ الاحتياطي.
+
+## الذكاء الاصطناعي بجميع الطرق
 
 مساعد داخل مِعمار (تبويب في الحاسوب، قائمة في أندرويد) يعمل بأي طريق
 لديك: مفتاح API (OpenAI / Claude / Gemini / DeepSeek / Groq /
@@ -100,20 +104,17 @@ Studio)، نقطة نهاية مخصصة متوافقة مع OpenAI، متغير
 
 ## نسخة الحاسوب — تجريبية
 
-`desktop/` نسخة حاسوب **تجريبية** مستقلة الرقم (**0.1.0**،
+`desktop/` نسخة حاسوب **تجريبية** مستقلة الرقم (**0.3.1**،
 GPL-3.0-or-later)، ليست منتجًا بخمس منصات: عارض DXF نصي واسع
 البدائيات مع طبقات وقياس بانجذاب وتصدير PNG/OBJ/GLB ولغة عربية
 RTL/إنجليزية. حدودها الصريحة:
 
-- **Electron 22.3.27 منتهي الدعم** أمنيًا (اخترناه لأنه المخزّن
-  محليًا) وحزمها ~90MB؛ الترقية أو بديل أخف عمل لاحق.
-- **DWG لا يعمل ذاتيًا**: يحتاج `dwg2dxf` من LibreDWG مثبّتًا على
-  النظام (بدونه رسالة صريحة، ولا DWG حقيقي فُتح بها بعد).
-- حزم `desktop/dist/`: لينكس AppImage وحدها مُختبَرة فعليًا (Xvfb،
-  لقطاتها وقياساتها بالعيّنة الحالية في `desktop/screenshots/`)؛
-  ويندوز x64/arm64 وماك x64/arm64 zip بُنيت متقاطعًا **ولم تُشغَّل
-  على نظاميها بعد**، وكلها بلا توقيع كود (تحذير SmartScreen/
-  Gatekeeper متوقع).
+- **Electron 45.8.3** وحزمها كبيرة (~90MB)؛ بديل أخف عمل لاحق.
+- **DWG في ويندوز/لينكس** يستعمل `dwg2dxf` المضمّن في الحزمة؛
+  **ماك تجريبي** بلا أداة مضمّنة ويحتاج `dwg2dxf` خارجيًا.
+- لينكس AppImage تُختبر في بيئة البناء؛ ويندوز x64 وماك x64/arm64
+  zip تُبنى متقاطعًا **ولم تُشغَّل على نظاميها بعد**، وكلها بلا
+  توقيع كود (تحذير SmartScreen/Gatekeeper متوقع).
 
 اختباراتها بالعيّنة الأصلية ناجحة (`cd desktop && npm test`).
 التفاصيل في `desktop/REPORT.md` و`desktop/README.md`.
@@ -153,7 +154,7 @@ CI في `.github/workflows/ci.yml`، ودليل المساهمة `CONTRIBUTING.m
 
 An Android CAD drawing viewer and markup editor, free and open source
 under **GPL-3.0-or-later** (see `LICENSE` and `NOTICE.md`).
-Current release **0.11.0** (versionCode 15, debug-signed for testing).
+Current release: Android **0.11.1** (versionCode 16, debug-signed for testing, arm64-v8a only) and desktop **0.3.1**.
 
  > **Disclosure:** this project is developed by an AI agent (Humayd,
 > Hamza's assistant) with human review by Hamza, whose testing on his
@@ -248,21 +249,13 @@ size-proportional worker timeout.
 ## Desktop build — experimental
 
 `desktop/` is an **experimental**, independently versioned desktop
-build (**0.1.0**, GPL-3.0-or-later) — not a five-platform product: a
+build (**0.3.1**, GPL-3.0-or-later) — not a five-platform product: a
 broad-primitive text-DXF viewer with layers, snapping measurement,
 PNG/OBJ/GLB export and Arabic RTL / English UI. Its explicit limits:
 
-- **Electron 22.3.27 is end-of-life** (chosen because it was cached
-  locally) and packages are ~90MB; upgrading or a lighter shell is
-  future work.
-- **DWG does not work by itself**: it needs LibreDWG's `dwg2dxf`
-  installed on the system (an explicit message otherwise; no real
-  DWG has been opened with it yet).
-- Packages in `desktop/dist/`: only the Linux AppImage is actually
-  tested (Xvfb; its screenshots/metrics use the current sample, in
-  `desktop/screenshots/`); Windows x64/arm64 and macOS x64/arm64
-  zips are cross-built and **not yet run on their own systems**, all
-  unsigned (SmartScreen/Gatekeeper warnings expected).
+- **Electron 45.8.3**; packages are large (~90MB), and a lighter shell is future work.
+- **DWG on Windows/Linux** uses the bundled `dwg2dxf`; **macOS is experimental**, has no bundled tool, and needs an external `dwg2dxf`.
+- The Linux AppImage is tested in the build environment; Windows x64 and macOS x64/arm64 zips are cross-built and **not yet run on their own systems**, all unsigned (SmartScreen/Gatekeeper warnings expected).
 
 Its tests pass against the original sample (`cd desktop && npm test`).
 Details: `desktop/REPORT.md` and `desktop/README.md`.

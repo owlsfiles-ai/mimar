@@ -100,7 +100,7 @@ if [ ! -f "$KS" ]; then
     -dname "CN=Android Debug,O=Android,C=US" >/dev/null 2>&1
 fi
 "$BT/apksigner" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
-  --out ../dist/mimar-0.11.0-debug.apk "$OUT/aligned.apk"
-"$BT/apksigner" verify ../dist/mimar-0.11.0-debug.apk
-"$BT/aapt2" dump badging ../dist/mimar-0.11.0-debug.apk | sed -n "1,5p"
-ls -l ../dist/mimar-0.11.0-debug.apk; sha256sum ../dist/mimar-0.11.0-debug.apk
+  --out ../dist/mimar-0.11.1-debug.apk "$OUT/aligned.apk"
+"$BT/apksigner" verify ../dist/mimar-0.11.1-debug.apk
+"$BT/aapt2" dump badging ../dist/mimar-0.11.1-debug.apk | sed -n "1,5p"
+ls -l ../dist/mimar-0.11.1-debug.apk; sha256sum ../dist/mimar-0.11.1-debug.apk
