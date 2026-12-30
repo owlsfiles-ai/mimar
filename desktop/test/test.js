@@ -231,3 +231,4 @@ function expDxf(ents){ return ['0','SECTION','2','ENTITIES',...ents,'0','ENDSEC'
   assert(!/(^|\n)CIRCLE\n/.test(mout),'edited circle falls back to polyline');
 }
 console.log('export curves ok');
+require('./find.test.js');

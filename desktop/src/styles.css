@@ -110,3 +110,21 @@ html[data-theme=light] #cmdbar{background:#e6efe6}
 .ai-msg.user{border-inline-start:3px solid var(--gold)}
 .ai-msg.assistant{border-inline-start:3px solid var(--teal,#2a9d8f)}
 #aiPending{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px}
+/* find in drawing */
+#findPanel{position:absolute;top:32px;inset-inline-end:12px;width:min(380px,calc(100% - 46px));
+z-index:20;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:8px;
+box-shadow:0 8px 28px #0008;color:var(--text)}
+.find-row{display:flex;gap:4px;align-items:center}
+#findInput{flex:1;min-width:0;padding:6px 9px;border-radius:6px;border:1px solid var(--border);
+background:var(--bg);color:var(--text);font:inherit}
+#findInput:focus{outline:2px solid var(--emerald);outline-offset:0}
+.find-row button{min-width:30px;padding:4px 7px}
+.find-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:7px;
+font-size:12px;color:var(--muted)}
+.find-meta label{display:flex;align-items:center;gap:4px;cursor:pointer}
+#findResults{max-height:min(38vh,300px);overflow-y:auto;margin-top:4px}
+.find-result{display:block;width:100%;text-align:start;padding:6px 8px;border-radius:5px}
+.find-result span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.find-result small{display:block;color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.find-result.active small{color:inherit}
+#findMore{font-size:11px;color:var(--muted)}
