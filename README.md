@@ -296,3 +296,14 @@ changelog: `CHANGELOG.md`; historical stage reports:
 `docs/history/`. This release's reports: `PERF-0.9.0.md`
 (performance), `LANG-SAMPLE-0.9.0.md` (language and sample),
 `desktop/REPORT.md` (desktop). Formats and their gates: `FORMATS.md`.
+
+## الشفرات المصدرية لجميع النسخ
+
+| النسخة | الشفرة |
+|---|---|
+| أندرويد واللوحي | `android/` في هذا المستودع |
+| سطح المكتب (ويندوز/لينكس/ماك) | `desktop/` في هذا المستودع |
+| نواة Rust | https://github.com/owlsfiles-ai/mimar-rust |
+| نواة Blood | https://github.com/owlsfiles-ai/mimar-blood |
+
+كلها GPL-3.0-or-later؛ مفاتيح التوقيع ليست في المستودعات، وكل من يبني يوقّع بمفتاحه.

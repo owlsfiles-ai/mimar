@@ -6,3 +6,5 @@ dist/
 desktop/dist/
 desktop/node_modules/
 *.keystore
+
+*.log
