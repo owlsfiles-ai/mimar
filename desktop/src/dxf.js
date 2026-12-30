@@ -111,6 +111,32 @@ function cleanMText(s){
     .replace(/\\U\+([0-9A-Fa-f]{4})/g,(m,h)=>String.fromCharCode(parseInt(h,16))).trim();
 }
 
+
+// Decode DXF bytes. UTF-8 is used when the bytes are valid UTF-8.
+// Otherwise honor $DWGCODEPAGE (ANSI_1256 is common for Arabic drawings).
+// Reading every file as UTF-8 turned Windows-1256 Arabic into U+FFFD.
+const DXF_CODEPAGES = {
+  ANSI_1256: 'windows-1256', CP1256: 'windows-1256',
+  ANSI_1252: 'windows-1252', CP1252: 'windows-1252',
+  ANSI_1250: 'windows-1250', ANSI_1251: 'windows-1251',
+  ANSI_1253: 'windows-1253', ANSI_1254: 'windows-1254',
+  ANSI_1255: 'windows-1255', ANSI_1257: 'windows-1257',
+  ANSI_1258: 'windows-1258'
+};
+function decodeDxfBytes(buf) {
+  const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch (e) {
+    const head = Buffer.from(bytes.subarray(0, Math.min(bytes.length, 65536))).toString('latin1');
+    const m = head.match(/\$DWGCODEPAGE\s*\r?\n\s*3\s*\r?\n\s*([A-Za-z0-9_]+)/);
+    const cp = ((m && m[1]) || '').toUpperCase();
+    const label = DXF_CODEPAGES[cp] || 'windows-1252';
+    try { return new TextDecoder(label).decode(bytes); }
+    catch (e2) { return Buffer.from(bytes).toString('utf8'); }
+  }
+}
+
 function parseDXF(text){
   if(text.startsWith('AutoCAD Binary DXF')) throw new Error('BINARY_DXF');
   const t0=Date.now();
@@ -437,7 +463,7 @@ function exportGLB(model,visible,name){
   return out;
 }
 
-const api={parseDXF,exportOBJ,exportGLB,aciColor,cleanMText};
+const api={parseDXF,exportOBJ,exportGLB,aciColor,cleanMText,decodeDxfBytes};
 if(typeof module!=='undefined'&&module.exports) module.exports=api;
 if(typeof window!=='undefined') window.MimarDXF=api;
 
