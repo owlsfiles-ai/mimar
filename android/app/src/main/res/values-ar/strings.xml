@@ -224,7 +224,7 @@
     <string name="unit_mm">مم</string>
     <string name="unit_cm">سم</string>
     <string name="unit_m">متر</string>
-    <string name="fit_all">Fit all</string>
+    <string name="fit_all">ملاءمة الكل</string>
     <string name="pro_tools">أدوات احترافية</string>
     <string name="measure_log_csv">سجل القياسات CSV</string>
     <string name="calibration">معايرة المقياس</string>
@@ -276,4 +276,7 @@
     <string name="ai_copy">نسخ الموجّه</string>
     <string name="ai_thinking">يفكر…</string>
     <string name="ai_privacy">لا يُرسل شيء إلا عند الإرسال. الطرق المحلية/اليدوية بلا مفتاح.</string>
+    <string name="ai_prov_local">محلي</string>
+    <string name="ai_prov_custom">مخصص</string>
+    <string name="ai_prov_manual">يدوي: نسخ ولصق</string>
 </resources>
