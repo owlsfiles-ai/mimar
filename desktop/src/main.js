@@ -37,26 +37,43 @@ function findDwg2Dxf() {
 // DWG -> DXF via GNU LibreDWG's dwg2dxf when available on the system
 // (GPL-3.0-or-later, same license family as Mi'mar). Never silent:
 // returns a coded error the UI explains when no converter exists.
+const MAX_DRAWING_BYTES = 512 * 1024 * 1024; // 512 MiB safety cap
+
 function convertDwg(file) {
   return new Promise((resolve) => {
     const tool = findDwg2Dxf();
     if (!tool) return resolve({ error: 'NO_DWG_TOOL' });
-    const out = path.join(os.tmpdir(), 'mimar-' + Date.now() + '.dxf');
-    execFile(tool, ['-o', out, file], { timeout: 120000, maxBuffer: 16 * 1024 * 1024 }, (err) => {
-      if (err || !fs.existsSync(out)) return resolve({ error: 'DWG_CONVERT_FAILED', detail: String(err && err.message || err) });
-      resolve({ dxfPath: out });
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mimar-dwg-'));
+    const out = path.join(tmpDir, 'out.dxf');
+    const resolved = path.resolve(file);
+    execFile(tool, ['-o', out, resolved], { timeout: 120000, maxBuffer: 16 * 1024 * 1024 }, (err) => {
+      if (err || !fs.existsSync(out)) {
+        fs.rm(tmpDir, { recursive: true, force: true }, () => {});
+        return resolve({ error: 'DWG_CONVERT_FAILED', detail: String(err && err.message || err) });
+      }
+      resolve({ dxfPath: out, tmpDir });
     });
   });
 }
 
 async function readDrawing(file) {
+  if (typeof file !== 'string' || !file) return { error: 'READ_FAILED', detail: 'invalid path' };
   const ext = path.extname(file).toLowerCase();
+  if (ext !== '.dxf' && ext !== '.dwg') {
+    return { error: 'UNSUPPORTED_TYPE', detail: 'Only .dxf and .dwg files are allowed' };
+  }
+  const st = fs.statSync(file);
+  if (!st.isFile()) return { error: 'READ_FAILED', detail: 'not a regular file' };
+  if (st.size > MAX_DRAWING_BYTES) return { error: 'READ_FAILED', detail: 'file exceeds 512 MiB limit' };
   if (ext === '.dwg') {
     const r = await convertDwg(file);
     if (r.error) return r;
-    const text = fs.readFileSync(r.dxfPath, 'utf8');
-    fs.unlink(r.dxfPath, () => {});
-    return { name: path.basename(file), text, viaDwg: true };
+    try {
+      const text = fs.readFileSync(r.dxfPath, 'utf8');
+      return { name: path.basename(file), text, viaDwg: true };
+    } finally {
+      fs.rm(r.tmpDir, { recursive: true, force: true }, () => {});
+    }
   }
   return { name: path.basename(file), text: fs.readFileSync(file, 'utf8') };
 }
@@ -65,9 +82,11 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1400, height: 900, show: !SELFTEST || process.env.MIMAR_SELFTEST_SHOW === '1',
     backgroundColor: '#0b1410', title: "Mi'mar — مِعمار",
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
   Menu.setApplicationMenu(null);
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.loadFile(path.join(__dirname, 'index.html'));
   const fileArg = process.argv.slice(1).find(a => /\.(dxf|dwg)$/i.test(a));
   win.webContents.on('did-finish-load', async () => {
@@ -182,10 +201,12 @@ ipcMain.handle('save-file', async (_e, name, data, isBinary) => {
   fs.writeFileSync(r.filePath, isBinary ? Buffer.from(data) : data);
   return r.filePath;
 });
-ipcMain.handle('save-file-direct', async (_e, file, data, isBinary) => { // self-test hook
-  fs.writeFileSync(file, isBinary ? Buffer.from(data) : data);
-  return file;
-});
+if (SELFTEST) {
+  ipcMain.handle('save-file-direct', async (_e, file, data, isBinary) => { // self-test hook only
+    fs.writeFileSync(file, isBinary ? Buffer.from(data) : data);
+    return file;
+  });
+}
 ipcMain.handle('dwg-tool', async () => findDwg2Dxf());
 ipcMain.handle('sample', async () => {
   const candidates = [path.join(__dirname, '..', 'samples', 'mimar-sample.dxf'),
@@ -205,13 +226,17 @@ const ENV_KEYS = { openai:'OPENAI_API_KEY', anthropic:'ANTHROPIC_API_KEY',
   gemini:'GEMINI_API_KEY', deepseek:'DEEPSEEK_API_KEY', groq:'GROQ_API_KEY',
   openrouter:'OPENROUTER_API_KEY', mistral:'MISTRAL_API_KEY', xai:'XAI_API_KEY' };
 function aiConfigPath(){ return path.join(app.getPath('userData'), 'ai.json'); }
-function readAiConfig(){
+function readStoredAiConfig(){
   let cfg = {};
   try { cfg = JSON.parse(fs.readFileSync(aiConfigPath(), 'utf8')); } catch(e) {}
   if (cfg.keyEnc && safeStorage.isEncryptionAvailable()) {
     try { cfg.key = safeStorage.decryptString(Buffer.from(cfg.keyEnc, 'base64')); } catch(e) { cfg.key=''; }
   }
   delete cfg.keyEnc;
+  return cfg;
+}
+function readAiConfig(){
+  const cfg = readStoredAiConfig();
   if (process.env.MIMAR_AI_PROVIDER) cfg.provider = process.env.MIMAR_AI_PROVIDER;
   if (process.env.MIMAR_AI_BASE_URL) cfg.base = process.env.MIMAR_AI_BASE_URL;
   if (process.env.MIMAR_AI_MODEL) cfg.model = process.env.MIMAR_AI_MODEL;
@@ -246,7 +271,7 @@ function httpJson(req, timeoutMs){
       res.on('data', c => { data += c; if (data.length > 8*1024*1024) r.destroy(new Error('RESPONSE_TOO_LARGE')); });
       res.on('end', () => {
         let json=null; try { json = JSON.parse(data); } catch(e) {}
-        if (res.statusCode >= 400)
+        if (res.statusCode < 200 || res.statusCode >= 300)
           return reject(new Error('HTTP_' + res.statusCode + ': ' +
             ((json && json.error && (json.error.message||json.error)) || data.slice(0,300))));
         if (!json) return reject(new Error('BAD_RESPONSE'));
@@ -267,12 +292,13 @@ ipcMain.handle('ai-get-config', async () => {
       (c.provider && ENV_KEYS[c.provider] && process.env[ENV_KEYS[c.provider]])) };
 });
 ipcMain.handle('ai-set-config', async (_e, cfg) => {
-  const cur = readAiConfig();
+  const cur = readStoredAiConfig();
   const next = Object.assign({}, cur, cfg||{});
   if (cfg && cfg.key) { next.key = cfg.key; sessionKey = cfg.key; }
   if (cfg && cfg.clearKey) { next.key=''; sessionKey=''; }
   writeAiConfig(next);
-  return { ok:true, hasKey: !!(next.key||sessionKey),
+  const eff = readAiConfig();
+  return { ok:true, hasKey: !!(eff.key||sessionKey),
     keyStored: !!(next.key && safeStorage.isEncryptionAvailable()) };
 });
 ipcMain.handle('ai-chat', async (_e, messages) => {

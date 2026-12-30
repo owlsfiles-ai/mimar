@@ -51,7 +51,7 @@
     if (!host.includes('.') && !host.includes(':'))
       return /[a-z]/.test(host) && !host.startsWith('0x');
     if (host.includes(':'))
-      return host.startsWith('fc') || host.startsWith('fd') || /^fe[89ab]/.test(host);
+      return /^f[cd][0-9a-f]{2}:/.test(host) || /^fe[89ab][0-9a-f]:/.test(host);
     const ip = ipv4Parts(host);
     return !!ip && (ip[0] === 10 || (ip[0] === 172 && ip[1] >= 16 && ip[1] <= 31) ||
       (ip[0] === 192 && ip[1] === 168) || (ip[0] === 169 && ip[1] === 254));
