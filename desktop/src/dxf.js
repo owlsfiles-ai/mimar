@@ -168,6 +168,24 @@ function ocsRot(o,deg){
   const dy=Math.cos(r)*o.ax[1]+Math.sin(r)*o.ay[1];
   return Math.atan2(dy,dx)/DEG;
 }
+function ptsSignature(pts){
+  if(!pts) return '';
+  let s=pts.length+':';
+  for(let i=0;i<pts.length;i++) s+=(+pts[i]).toFixed(6)+',';
+  return s;
+}
+function transformVertex(T,x,y,z){
+  z=z||0;
+  return [T.a*x+T.c*y+T.tx, T.b*x+T.d*y+T.ty];
+}
+function uniformTransform(T){
+  const sx=Math.hypot(T.a,T.b), sy=Math.hypot(T.c,T.d);
+  if(!(sx>0)||!(sy>0)) return false;
+  if(Math.abs(sx-sy)>1e-9*Math.max(sx,sy)) return false;
+  if(Math.abs(T.a*T.c+T.b*T.d)>1e-9*sx*sy) return false;
+  return true;
+}
+function transformDet(T){ return T.a*T.d-T.b*T.c; }
 
 function parseDXF(text){
   if(text.startsWith('AutoCAD Binary DXF')) throw new Error('BINARY_DXF');
@@ -216,6 +234,7 @@ function parseDXF(text){
     if(p.kind==='text'){ const w=(p.text||'').length*p.h*0.62;
       if(p.x<bounds.minX)bounds.minX=p.x; if(p.x+w>bounds.maxX)bounds.maxX=p.x+w;
       if(p.y<bounds.minY)bounds.minY=p.y; if(p.y+p.h>bounds.maxY)bounds.maxY=p.y+p.h; }
+    return p;
   }
   // transform: {a,b,c,d,tx,ty}  x'=a x + c y + tx ; y'=b x + d y + ty ; z scaled by sz
   const IDENT={a:1,b:0,c:0,d:1,tx:0,ty:0,sz:1,tz:0};
@@ -247,8 +266,31 @@ function parseDXF(text){
       case 'LINE': line([[dxfNum(e,10),dxfNum(e,20),dxfNum(e,30)],[dxfNum(e,11),dxfNum(e,21),dxfNum(e,31)]]); break;
       case 'POINT': { const q=xf(T,ocsMap(ocsOf(e),[dxfNum(e,10),dxfNum(e,20),dxfNum(e,30)]));
         addPrim({kind:'point',pts:q,layer,color}); break; }
-      case 'CIRCLE': line(ocsPts(ocsOf(e),arcPts(dxfNum(e,10),dxfNum(e,20),dxfNum(e,30),dxfNum(e,40),0,360)),true); break;
-      case 'ARC': line(ocsPts(ocsOf(e),arcPts(dxfNum(e,10),dxfNum(e,20),dxfNum(e,30),dxfNum(e,40),dxfNum(e,50),dxfNum(e,51)))); break;
+      case 'CIRCLE': {
+        const before=prims.length;
+        const o=ocsOf(e);
+        line(ocsPts(o,arcPts(dxfNum(e,10),dxfNum(e,20),dxfNum(e,30),dxfNum(e,40),0,360)),true);
+        if(prims.length>before && uniformTransform(T)){
+          const pr=prims[prims.length-1];
+          const c=xf(T,ocsMap(o,[dxfNum(e,10),dxfNum(e,20),dxfNum(e,30)]));
+          pr.curve={type:'CIRCLE',cx:c[0],cy:c[1],r:Math.abs(dxfNum(e,40))*Math.hypot(T.a,T.b)};
+          pr.curveSig=ptsSignature(pr.pts);
+        }
+        break; }
+      case 'ARC': {
+        const before=prims.length;
+        const o=ocsOf(e);
+        line(ocsPts(o,arcPts(dxfNum(e,10),dxfNum(e,20),dxfNum(e,30),dxfNum(e,40),dxfNum(e,50),dxfNum(e,51))));
+        // زوايا القوس تتغير مع OCS غير الافتراضي؛ صدّره مقاطع إن وُجد بثق.
+        if(prims.length>before && !o && uniformTransform(T) && transformDet(T)>0){
+          const pr=prims[prims.length-1];
+          const c=xf(T,[dxfNum(e,10),dxfNum(e,20),dxfNum(e,30)]);
+          const base=Math.atan2(T.b,T.a)/DEG;
+          pr.curve={type:'ARC',cx:c[0],cy:c[1],r:Math.abs(dxfNum(e,40))*Math.hypot(T.a,T.b),
+            a0:dxfNum(e,50)+base,a1:dxfNum(e,51)+base};
+          pr.curveSig=ptsSignature(pr.pts);
+        }
+        break; }
       case 'ELLIPSE': { const cx=dxfNum(e,10),cy=dxfNum(e,20),cz=dxfNum(e,30);
         const mx=dxfNum(e,11),my=dxfNum(e,21),ratio=dxfNum(e,40,1);
         let a0=dxfNum(e,41),a1=dxfNum(e,42); if(a1<=a0)a1+=2*Math.PI;
@@ -259,7 +301,16 @@ function parseDXF(text){
         line(vs, Math.abs(a1-a0-2*Math.PI)<1e-6); break; }
       case 'LWPOLYLINE': { const vs=points(e); const closed=!!(dxfNum(e,70,0)&1);
         const z=dxfNum(e,38,0); vs.forEach(v=>v[2]=z);
-        line(ocsPts(ocsOf(e),bulgeExpand(vs,closed)),closed); break; }
+        const before=prims.length;
+        const o=ocsOf(e);
+        line(ocsPts(o,bulgeExpand(vs,closed)),closed);
+        // الانتفاخ وإحداثيات المصدر في OCS؛ لا نحفظها للتصدير إن طُبّق البثق.
+        if(prims.length>before && !o && vs.some(v=>v[3]) && transformDet(T)>0){
+          const pr=prims[prims.length-1];
+          pr.srcPoly={closed, verts:vs.map(v=>{ const q=transformVertex(T,v[0],v[1],v[2]); return {x:q[0],y:q[1],bulge:v[3]||0}; })};
+          pr.curveSig=ptsSignature(pr.pts);
+        }
+        break; }
       case 'POLYLINE': break; // vertices follow as VERTEX, handled by caller grouping
       case 'SOLID': case '3DFACE': { let vs=[[dxfNum(e,10),dxfNum(e,20),dxfNum(e,30)],[dxfNum(e,11),dxfNum(e,21),dxfNum(e,31)],
           [dxfNum(e,12),dxfNum(e,22),dxfNum(e,32)],[dxfNum(e,13),dxfNum(e,23),dxfNum(e,33)]];
@@ -405,7 +456,14 @@ function parseDXF(text){
         const closed=!!(dxfNum(e,70,0)&1);
         let layer=(get(e,8)||'0').trim(); if(layer==='0'&&attribs&&attribs.__layer)layer=attribs.__layer; ensureLayer(layer);
         const is3d=!!(dxfNum(e,70,0)&8);
-        if(vs.length>=2) addPrim({kind:'line',pts:flat(T,is3d?bulgeExpand(vs,closed):ocsPts(ocsOf(e),bulgeExpand(vs,closed))),closed,layer,color:colorOf(e,layer,inheritColor)});
+        const o=is3d?null:ocsOf(e);
+        if(vs.length>=2){
+          const pr=addPrim({kind:'line',pts:flat(T,is3d?bulgeExpand(vs,closed):ocsPts(o,bulgeExpand(vs,closed))),closed,layer,color:colorOf(e,layer,inheritColor)});
+          if(pr && !o && vs.some(v=>v[3]) && transformDet(T)>0){
+            pr.srcPoly={closed, verts:vs.map(v=>{ const q=transformVertex(T,v[0],v[1],v[2]); return {x:q[0],y:q[1],bulge:v[3]||0}; })};
+            pr.curveSig=ptsSignature(pr.pts);
+          }
+        }
         idx=j-1; continue;
       }
       if(e.type==='INSERT'){
@@ -534,6 +592,15 @@ function exportDXF(model, visible){
       p(1,(pr.text||'').replace(/\n/g,' ')); if(pr.rot)p(50,pr.rot);
     } else if(pr.kind==='point'&&pr.pts){
       p(0,'POINT');p(8,pr.layer);p(62,col);p(10,pr.pts[0]);p(20,pr.pts[1]);p(30,pr.pts[2]||0);
+    } else if(pr.curve && pr.curveSig===ptsSignature(pr.pts) && pr.curve.type==='CIRCLE'){
+      p(0,'CIRCLE');p(8,pr.layer);p(62,col);p(10,pr.curve.cx);p(20,pr.curve.cy);p(30,0);p(40,pr.curve.r);
+    } else if(pr.curve && pr.curveSig===ptsSignature(pr.pts) && pr.curve.type==='ARC'){
+      p(0,'ARC');p(8,pr.layer);p(62,col);p(10,pr.curve.cx);p(20,pr.curve.cy);p(30,0);p(40,pr.curve.r);
+      p(50,pr.curve.a0);p(51,pr.curve.a1);
+    } else if(pr.srcPoly && pr.curveSig===ptsSignature(pr.pts)){
+      const vs=pr.srcPoly.verts;
+      p(0,'LWPOLYLINE');p(8,pr.layer);p(62,col);p(90,vs.length);p(70,pr.srcPoly.closed?1:0);
+      for(const v of vs){ p(10,v.x); p(20,v.y); if(v.bulge) p(42,v.bulge); }
     } else if(pr.pts&&pr.pts.length>=6){
       p(0,'LWPOLYLINE');p(8,pr.layer);p(62,col);p(90,pr.pts.length/3);p(70,pr.closed?1:0);
       for(let i=0;i<pr.pts.length;i+=3){p(10,pr.pts[i]);p(20,pr.pts[i+1]);}

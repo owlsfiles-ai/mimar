@@ -153,8 +153,19 @@ fun drawingDxf(d: Drawing, overlays: List<Overlay>, paper: Boolean = false): Str
         is CircleE -> if (e.a1 - e.a0 >= 359.9)
             sb.append("0\nCIRCLE\n8\n${e.layer}\n10\n${e.c.x}\n20\n${e.c.y}\n40\n${e.r}\n")
             else sb.append("0\nARC\n8\n${e.layer}\n10\n${e.c.x}\n20\n${e.c.y}\n40\n${e.r}\n50\n${e.a0}\n51\n${e.a1}\n")
-        is PolyE -> { sb.append("0\nLWPOLYLINE\n8\n${e.layer.replace("\n"," ")}\n62\n${e.color}\n90\n${e.pts.size}\n70\n${if (e.closed) 1 else 0}\n")
-            for (p in e.pts) sb.append("10\n${p.x}\n20\n${p.y}\n") }
+        is PolyE -> {
+            val src = e.srcVerts
+            if (src != null && e.srcSig != null && e.srcSig == polySig(e.pts)) {
+                sb.append("0\nLWPOLYLINE\n8\n${e.layer.replace("\n"," ")}\n62\n${e.color}\n90\n${src.size}\n70\n${if (e.closed) 1 else 0}\n")
+                for ((p, b) in src) {
+                    sb.append("10\n${p.x}\n20\n${p.y}\n")
+                    if (b != 0.0 && b.isFinite()) sb.append("42\n${b}\n")
+                }
+            } else {
+                sb.append("0\nLWPOLYLINE\n8\n${e.layer.replace("\n"," ")}\n62\n${e.color}\n90\n${e.pts.size}\n70\n${if (e.closed) 1 else 0}\n")
+                for (p in e.pts) sb.append("10\n${p.x}\n20\n${p.y}\n")
+            }
+        }
         is TextE -> sb.append("0\nTEXT\n8\n${e.layer}\n10\n${e.p.x}\n20\n${e.p.y}\n40\n${e.h}\n50\n${e.rot}\n1\n${e.text.replace("\n", " ")}\n")
         is PointE -> sb.append("0\nPOINT\n8\n${e.layer}\n10\n${e.p.x}\n20\n${e.p.y}\n")
         is FillE -> { sb.append("0\nHATCH\n8\n${e.layer}\n2\n${e.patternName}\n70\n${if (e.fillKind=="solid") 1 else 0}\n91\n${e.paths.size}\n")

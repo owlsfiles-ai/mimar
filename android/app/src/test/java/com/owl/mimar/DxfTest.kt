@@ -128,6 +128,19 @@ class DxfTest {
         assertEquals(-8.0, poly.pts.minOf { it.x }, 1e-9)
         assertEquals(-5.0, poly.pts.maxOf { it.x }, 1e-9)
     }
+    @Test fun exportKeepsLwpolylineBulge() {
+        fun dxf(b: String) = "0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n8\n0\n90\n2\n70\n1\n10\n0\n20\n0\n10\n20\n20\n0\n42\n$b\n0\nENDSEC\n0\nEOF\n"
+        val pos = drawingDxf(DxfParser.parse(dxf("1"), "p"), emptyList())
+        assertTrue(pos.contains("\n42\n1"))
+        val rp = DxfParser.parse(pos, "rp").entities.filterIsInstance<PolyE>().first()
+        assertEquals(10.0, rp.pts.maxOf { it.y }, 0.05)
+        val neg = drawingDxf(DxfParser.parse(dxf("-1"), "n"), emptyList())
+        assertTrue(neg.contains("\n42\n-1"))
+        val rn = DxfParser.parse(neg, "rn").entities.filterIsInstance<PolyE>().first()
+        assertEquals(-10.0, rn.pts.minOf { it.y }, 0.05)
+        val arc = drawingDxf(DxfParser.parse("0\nSECTION\n2\nENTITIES\n0\nARC\n8\n0\n10\n0\n20\n0\n40\n5\n50\n0\n51\n90\n0\nENDSEC\n0\nEOF\n", "a"), emptyList())
+        assertTrue(arc.contains("\nARC\n"))
+    }
     @Test fun areaMath() { val pts=listOf(Pt(0.0,0.0),Pt(4.0,0.0),Pt(4.0,3.0),Pt(0.0,3.0))
         var a=0.0; for(i in pts.indices){val p=pts[i];val q=pts[(i+1)%pts.size];a+=p.x*q.y-q.x*p.y}
         assertEquals(12.0, kotlin.math.abs(a)/2, 1e-9) }
