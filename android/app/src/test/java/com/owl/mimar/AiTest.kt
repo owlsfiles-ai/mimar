@@ -71,4 +71,15 @@ class AiTest {
         } catch (e: IllegalArgumentException) {
             assertTrue(e.message!!.startsWith("CLEARTEXT_BLOCKED")) }
     }
+    @Test fun ipv6PrefixAndBoundedReader() {
+        assertNull(aiCheckBaseUrl("http://[fe80::1]:11434", false))
+        assertNotNull(aiCheckBaseUrl("http://[fc:1::1]:11434", false))
+        assertEquals("ok", aiReadBounded(java.io.ByteArrayInputStream("ok".toByteArray()), 16))
+        try {
+            aiReadBounded(java.io.ByteArrayInputStream(ByteArray(32)), 16)
+            fail("oversized response must throw")
+        } catch (e: IllegalStateException) {
+            assertEquals("RESPONSE_TOO_LARGE", e.message)
+        }
+    }
 }

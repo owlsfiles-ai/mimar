@@ -1,4 +1,6 @@
 'use strict';
+function escHtml(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function safeHexColor(c,fb='#ffffff'){return typeof c==='string'&&/^#[0-9a-fA-F]{6}$/.test(c)?c:fb;}
 /* Mi'mar Desktop CAD editor — GPL-3.0-or-later.
    Layout/tools follow the professional CAD pattern surveyed from
    LibreCAD/QCAD/DWG FastView/AutoCAD (menu, ribbon, palette, dock,
@@ -268,8 +270,8 @@ function buildLayers(){
     const row=document.createElement('div');
     row.className='layer'+(visible.has(L.name)?'':' off')+(L.name===currentLayer?' current':'');
     row.innerHTML=`<button class="ic" data-a="vis" title="👁">${visible.has(L.name)?'👁':'—'}</button>`+
-      `<span class="sw" style="background:${L.color}"></span>`+
-      `<span class="nm" title="${L.name.replace(/"/g,'&quot;')}">${L.name.replace(/</g,'&lt;')}</span>`+
+      `<span class="sw" style="background:${safeHexColor(L.color,'#d4af37')}"></span>`+
+      `<span class="nm" title="${escHtml(L.name)}">${escHtml(L.name)}</span>`+
       `<span class="ct">${num(L.count)}</span>`+
       `<button class="ic" data-a="lock" style="opacity:${locked.has(L.name)?1:.35}">${locked.has(L.name)?'🔒':'🔓'}</button>`;
     row.onclick=e=>{ const a=e.target.dataset&&e.target.dataset.a;
@@ -310,15 +312,15 @@ function buildProps(){
   let a=1/0,b=1/0,c=-1/0,d=-1/0;
   for(const p of sel){a=Math.min(a,p.bb[0]);b=Math.min(b,p.bb[1]);c=Math.max(c,p.bb[2]);d=Math.max(d,p.bb[3]);}
   const kinds={};for(const p of sel)kinds[p.kind]=(kinds[p.kind]||0)+1;
-  const layerOpts=model.layers.map(L=>`<option ${sel.every(p=>p.layer===L.name)?'selected':''}>${L.name.replace(/</g,'&lt;')}</option>`).join('');
+  const layerOpts=model.layers.map(L=>`<option value="${escHtml(L.name)}" ${sel.every(p=>p.layer===L.name)?'selected':''}>${escHtml(L.name)}</option>`).join('');
   el.innerHTML=`<table>
-   <tr><td>${t('sel')}</td><td><b>${num(sel.length)}</b> — ${Object.entries(kinds).map(([k,v])=>k+'×'+num(v)).join(', ')}</td></tr>
+   <tr><td>${t('sel')}</td><td><b>${num(sel.length)}</b> — ${Object.entries(kinds).map(([k,v])=>escHtml(k)+'×'+num(v)).join(', ')}</td></tr>
    <tr><td>${t('layer')}</td><td><select id="propLayer">${layerOpts}</select></td></tr>
-   <tr><td>${t('color')}</td><td><input type="color" id="propColor" value="${sel[0].color&&sel[0].color[0]==='#'?sel[0].color:'#ffffff'}"></td></tr>
+   <tr><td>${t('color')}</td><td><input type="color" id="propColor" value="${safeHexColor(sel[0].color,'#ffffff')}"></td></tr>
    <tr><td>${t('length')}</td><td dir="ltr">${fmt(totLen)}</td></tr>
    <tr><td>${t('areaL')}</td><td dir="ltr">${fmt(totArea)}</td></tr>
    <tr><td>${t('bbox')}</td><td dir="ltr">${fmt(c-a)} × ${fmt(d-b)}<br>(${fmt(a)}, ${fmt(b)})</td></tr>
-   ${sel.length===1&&sel[0].kind==='text'?`<tr><td>${t('text')}</td><td>${(sel[0].text||'').replace(/</g,'&lt;')}</td></tr>`:''}
+   ${sel.length===1&&sel[0].kind==='text'?`<tr><td>${t('text')}</td><td>${escHtml(sel[0].text||'')}</td></tr>`:''}
   </table>`;
   $('propLayer').onchange=e=>{pushUndo();for(const p of sel)p.layer=e.target.value;afterEdit();};
   $('propColor').oninput=e=>{for(const p of sel)p.color=e.target.value;bumpScene();requestRender();};
@@ -1087,7 +1089,7 @@ async function buildAi(){
   $('aiSave').onclick=save;
   $('aiModels').onclick=async()=>{await save();
     try{const r=await window.mimar.aiModels();
-      $('aiModelList').innerHTML=r.models.map(m=>`<option value="${m}">`).join('');
+      const dl=$('aiModelList');dl.textContent='';for(const m of r.models){const o=document.createElement('option');o.value=String(m);dl.appendChild(o);}
       if(r.models.length&&!$('aiModel').value)$('aiModel').value=r.models[0];
       toast(num(r.models.length)+' '+at('model'));
     }catch(e){toast(at('err')+(e.message||e));}};

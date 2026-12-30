@@ -66,8 +66,8 @@ fun aiIsLocalHost(rawHost: String): Boolean {
     if (!host.contains('.') && !host.contains(':'))
         return host.any { it.isLetter() } && !host.startsWith("0x")
     if (host.contains(':')) // IPv6: fc00::/7 خاص، fe80::/10 رابط محلي
-        return host.startsWith("fc") || host.startsWith("fd") ||
-            Regex("^fe[89ab]").containsMatchIn(host)
+        return Regex("^f[cd][0-9a-f]{2}:").containsMatchIn(host) ||
+            Regex("^fe[89ab][0-9a-f]:").containsMatchIn(host)
     val ip = ipv4Parts(host) ?: return false
     return ip[0] == 10 || (ip[0] == 172 && ip[1] in 16..31) ||
         (ip[0] == 192 && ip[1] == 168) || (ip[0] == 169 && ip[1] == 254)
@@ -132,7 +132,7 @@ fun aiBuildRequest(cfg: AiConfig, messages: List<Pair<String, String>>): AiReque
                 .put("messages", JSONArray(rest.map {
                     JSONObject().put("role", it.first).put("content", it.second) }))
                 .toString())
-        "gemini" -> AiRequest("$base/models/$model:generateContent",
+        "gemini" -> AiRequest("$base/models/${java.net.URLEncoder.encode(model, "UTF-8").replace("+", "%20")}:generateContent",
             mapOf("content-type" to "application/json", "x-goog-api-key" to cfg.key),
             JSONObject()
                 .put("systemInstruction", JSONObject().put("parts",
@@ -259,19 +259,39 @@ fun aiActionsToOverlays(actions: List<AiAction>): List<Overlay> = actions.mapNot
     }
 }
 
+private const val AI_MAX_RESPONSE_BYTES = 8 * 1024 * 1024
+
+fun aiReadBounded(stream: java.io.InputStream, maxBytes: Int = AI_MAX_RESPONSE_BYTES): String {
+    val buf = ByteArray(8192)
+    val out = java.io.ByteArrayOutputStream()
+    var total = 0
+    while (true) {
+        val n = stream.read(buf)
+        if (n < 0) break
+        total += n
+        if (total > maxBytes) throw IllegalStateException("RESPONSE_TOO_LARGE")
+        out.write(buf, 0, n)
+    }
+    return out.toString("UTF-8")
+}
+
 /** الشبكة: تُستدعى من خيط خلفي فقط وبأمر المستخدم الصريح. */
 fun aiChat(cfg: AiConfig, messages: List<Pair<String, String>>): String {
     val req = aiBuildRequest(cfg, messages)
     val conn = URL(req.url).openConnection() as HttpURLConnection
-    conn.requestMethod = "POST"
-    conn.connectTimeout = 30_000; conn.readTimeout = 120_000
-    conn.doOutput = true
-    req.headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
-    conn.outputStream.use { it.write(req.body.toByteArray(Charsets.UTF_8)) }
-    val code = conn.responseCode
-    val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-    val text = stream?.let {
-        BufferedReader(InputStreamReader(it, Charsets.UTF_8)).readText() } ?: ""
-    if (code !in 200..299) throw IllegalStateException("HTTP_$code: ${text.take(300)}")
-    return aiParseResponse(cfg, text)
+    try {
+        conn.requestMethod = "POST"
+        conn.instanceFollowRedirects = false // لا إعادة توجيه تتجاوز بوابة cleartext
+        conn.connectTimeout = 30_000; conn.readTimeout = 120_000
+        conn.doOutput = true
+        req.headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
+        conn.outputStream.use { it.write(req.body.toByteArray(Charsets.UTF_8)) }
+        val code = conn.responseCode
+        val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+        val text = stream?.use { aiReadBounded(it) } ?: ""
+        if (code !in 200..299) throw IllegalStateException("HTTP_$code: ${text.take(300)}")
+        return aiParseResponse(cfg, text)
+    } finally {
+        conn.disconnect()
+    }
 }

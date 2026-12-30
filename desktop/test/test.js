@@ -175,4 +175,7 @@ assert(AI.checkBaseUrl('http://localhost:1234/v1',true)===null,'key loopback ok'
 assert(AI.checkBaseUrl('http://0x08080808/v1',false)!==null,'encoded public ip blocked');
 let threw=false; try{ AI.buildRequest({provider:'custom',base:'http://api.example.com/v1',model:'m',key:'k'},msgs); }catch(e){ threw=/CLEARTEXT_BLOCKED/.test(e.message); }
 assert(threw,'buildRequest enforces cleartext gate');
+assert(AI.checkBaseUrl('http://[fd00::1]:11434',false)===null,'ipv6 ula local ok');
+assert(AI.checkBaseUrl('http://[fc:1::1]:11434',false)!==null,'malformed ipv6 prefix blocked');
+assert(AI.checkBaseUrl('http://[fe80::1]:11434',false)===null,'ipv6 link-local ok');
 console.log('AI OK');
