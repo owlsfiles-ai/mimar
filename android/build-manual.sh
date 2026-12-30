@@ -63,7 +63,23 @@ mkdir -p app/src/main/assets
 echo "• dex…"
 (cd "$OUT/classes" && "$JAVA_HOME/bin/jar" cf ../classes.jar .)
 "$BT/d8" --lib "$AJAR" --min-api 26 --output "$OUT" "$OUT/classes.jar" "$STD"
-cp "$OUT/base.apk" "$OUT/unsigned.apk"; (cd "$OUT" && zip -q unsigned.apk classes.dex)
+add_to_zip() {
+  local archive="$1" entry="$2" level="${3:-}"
+  if command -v zip >/dev/null 2>&1; then
+    if [ -n "$level" ]; then zip -q "$level" "$archive" "$entry"
+    else zip -q "$archive" "$entry"; fi
+  else
+    python3 - "$archive" "$entry" "$level" <<'PYZIP'
+import sys, zipfile
+arch, entry, lvl = sys.argv[1], sys.argv[2], sys.argv[3]
+comp = zipfile.ZIP_DEFLATED
+kw = {"compresslevel": 9} if lvl == "-9" else {}
+with zipfile.ZipFile(arch, "a", compression=comp, **kw) as zf:
+    zf.write(entry, entry)
+PYZIP
+  fi
+}
+cp "$OUT/base.apk" "$OUT/unsigned.apk"; (cd "$OUT" && add_to_zip unsigned.apk classes.dex)
 echo "• المكتبة الأصلية DWG (arm64-v8a)…"
 SO="app/src/main/jniLibs/arm64-v8a/libmimar_dwg.so"
 [ -f "$SO" ] || { echo "✗ غائبة: $SO — ابنِها بـ app/src/main/cpp/build-native.sh" >&2; exit 1; }
@@ -72,7 +88,7 @@ mkdir -p "$OUT/lib/arm64-v8a"; cp "$SO" "$OUT/lib/arm64-v8a/"
 # extractNativeLibs=true في البيان فيستخرجها النظام عند التثبيت بمحاذاة
 # صفحاتها الداخلية 16KB (max-page-size في رابط .so)، ولا حاجة لمحاذاة
 # إدخال zip للمكتبة المضغوطة. الهدف APK دون 3.5MB.
-(cd "$OUT" && zip -q -9 unsigned.apk lib/arm64-v8a/libmimar_dwg.so)
+(cd "$OUT" && add_to_zip unsigned.apk lib/arm64-v8a/libmimar_dwg.so -9)
 "$BT/zipalign" -f 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 "$BT/zipalign" -c 4 "$OUT/aligned.apk" && echo "✓ محاذاة zip، و.so مضغوطة داخل APK"
 KS="${MIMAR_KEYSTORE:-$TOOLS/debug.keystore}"
