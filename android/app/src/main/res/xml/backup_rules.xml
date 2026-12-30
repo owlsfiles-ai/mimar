@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 8–11: backup user settings, never the AI API key. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="mimar_secrets.xml" />
+    <exclude domain="sharedpref" path="mimar_secrets.xml.bak" />
+</full-backup-content>

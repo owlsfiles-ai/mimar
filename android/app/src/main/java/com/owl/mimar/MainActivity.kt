@@ -60,9 +60,12 @@ class MainActivity : Activity() {
     private var currentTab = 1
     private var rootView: View? = null
     override fun onCreate(savedInstanceState: Bundle?) {
-        // ترحيل فوري لأي مفتاح API نصي صريح من إصدار سابق إلى المشفّر
-        // (لا انتظار فتح حوار الذكاء الاصطناعي)؛ فحص رخيص إن لا قديم.
-        if (prefs.contains(AiKeyStore.PREF_LEGACY)) AiKeyStore.load(prefs)
+        // ترحيل فوري لأي مفتاح API من إصدار سابق إلى ملف المفاتيح المستثنى
+        // من النسخ الاحتياطي (لا انتظار فتح حوار الذكاء الاصطناعي).
+        if (prefs.contains(AiKeyStore.PREF_LEGACY) || prefs.contains(AiKeyStore.PREF_ENC)) {
+            val secret = AiKeyStore.secrets(this)
+            if (secret.contains(AiKeyStore.PREF_LEGACY)) AiKeyStore.load(secret)
+        }
         // مسح بقايا ملفات مؤقتة من فتح سابق قُتل (حتى 3GB)
         Thread { try { cacheDir.listFiles()?.forEach {
             if (it.name.startsWith("mimar-")) it.delete() } } catch (_: Exception) {} }.start()
@@ -801,7 +804,7 @@ class MainActivity : Activity() {
         spinner.setSelection(AI_PROVIDERS.indexOfFirst { it.id == savedId }.coerceAtLeast(0))
         val baseF = field(S("ai_base"), prefs.getString("ai_base", "") ?: "")
         val modelF = field(S("ai_model"), prefs.getString("ai_model", "") ?: "")
-        val keyF = field(S("ai_key"), AiKeyStore.load(prefs), true)
+        val keyF = field(S("ai_key"), AiKeyStore.load(AiKeyStore.secrets(this)), true)
         val askF = field(S("ai_ask"), "")
         val out = TextView(this).apply { textSize = 14f; setTextIsSelectable(true) }
         var pending: List<AiAction> = emptyList()
@@ -812,7 +815,7 @@ class MainActivity : Activity() {
                 modelF.text.toString().trim(), keyF.text.toString().trim()) }
         fun saveCfg() { val c = cfg(); prefs.edit().putString("ai_provider", c.provider)
             .putString("ai_base", c.base).putString("ai_model", c.model).apply()
-            AiKeyStore.save(prefs, c.key) } // مشفّر Keystore، لا نص صريح
+            AiKeyStore.save(AiKeyStore.secrets(this), c.key) } // مشفّر Keystore، لا نص صريح
         fun handleReply(text: String) {
             val (reply, actions) = aiParseActions(text)
             out.text = reply; pending = actions

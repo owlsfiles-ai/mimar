@@ -5,7 +5,9 @@
     <!-- cleartext مسموح في البيان للنماذج المحلية على الشبكة (Ollama/LM Studio)؛
          الإنفاذ في Ai.kt: http للعناوين المحلية فقط ولا مفتاح فوقه إلا loopback.
          Network Security Config لا يعبّر عن نطاقات IP الخاصة. -->
-    <application android:usesCleartextTraffic="true" android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
+    <application android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules" android:dataExtractionRules="@xml/data_extraction_rules"
+        android:usesCleartextTraffic="true" android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true" android:theme="@style/Theme.Mimar"
         android:extractNativeLibs="true" android:largeHeap="true">
         <activity android:name=".MainActivity" android:exported="true"

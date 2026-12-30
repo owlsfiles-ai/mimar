@@ -43,10 +43,59 @@ object SecretCrypto {
     }.getOrNull()
 }
 
+interface KeyPrefs {
+    fun contains(k: String): Boolean
+    fun get(k: String): String?
+    fun put(k: String, v: String): Boolean
+    fun clearKeys()
+}
+
+object KeyMigration {
+    fun migrate(settings: KeyPrefs, secret: KeyPrefs, saveLegacy: (String) -> Boolean) {
+        val e = AiKeyStore.PREF_ENC
+        val l = AiKeyStore.PREF_LEGACY
+        if (!settings.contains(e) && !settings.contains(l)) return
+        val enc = settings.get(e)
+        val legacy = settings.get(l)
+        if (secret.get(e).isNullOrBlank()) {
+            if (!enc.isNullOrBlank()) {
+                // إن فشلت الكتابة يبقى الأصل لإعادة المحاولة، ولا يُفقد مفتاح المستخدم.
+                if (!secret.put(e, enc)) return
+            } else if (!legacy.isNullOrBlank()) {
+                saveLegacy(legacy)
+            }
+        }
+        settings.clearKeys()
+    }
+}
+
 object AiKeyStore {
     private const val ALIAS = "mimar_ai_key_v1"
     const val PREF_ENC = "ai_key_enc"
     const val PREF_LEGACY = "ai_key" // نص صريح قبل هذا الإصلاح؛ يُرحَّل ويُحذف
+
+    /** ملف مستقل يُستثنى من النسخ الاحتياطي؛ بقية إعدادات المستخدم تبقى في «mimar». */
+    const val STORE_NAME = "mimar_secrets"
+
+    fun secrets(ctx: android.content.Context): SharedPreferences {
+        val secret = ctx.getSharedPreferences(STORE_NAME, android.content.Context.MODE_PRIVATE)
+        migrate(ctx.getSharedPreferences("mimar", android.content.Context.MODE_PRIVATE), secret)
+        return secret
+    }
+
+    private fun adapter(p: SharedPreferences): KeyPrefs = object : KeyPrefs {
+        override fun contains(k: String) = p.contains(k)
+        override fun get(k: String): String? = p.getString(k, null)
+        override fun put(k: String, v: String) = p.edit().putString(k, v).commit()
+        override fun clearKeys() {
+            p.edit().remove(PREF_ENC).remove(PREF_LEGACY).commit()
+        }
+    }
+
+    /** ينقل المفتاح من ملف الإعدادات المشمول بالنسخ الاحتياطي إلى الملف المستثنى. */
+    fun migrate(settings: SharedPreferences, secret: SharedPreferences) {
+        KeyMigration.migrate(adapter(settings), adapter(secret)) { legacy -> save(secret, legacy) }
+    }
 
     private fun keystoreKey(): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
