@@ -73,6 +73,37 @@ class DxfTest {
             .entities.filterIsInstance<PolyE>().first()
         assertTrue(nre.closed); assertEquals(-10.0, nre.pts.minOf { it.y }, 0.05)
         assertEquals(0.0, nre.pts.maxOf { it.y }, 1e-9) }
+    @Test fun oldPolylineLastVertexBulge() {
+        // POLYLINE/VERTEX القديمة (R12) بانتفاخ على آخر رأس، نظير حالة
+        // LWPOLYLINE في ezdxf #1609: مغلق +1 شكل D فوق الأساس، و-1 تحته.
+        fun dxf(closed: Int, bulge: String) =
+            "0\nSECTION\n2\nENTITIES\n0\nPOLYLINE\n8\n0\n66\n1\n70\n$closed\n" +
+            "0\nVERTEX\n8\n0\n10\n0\n20\n0\n" +
+            "0\nVERTEX\n8\n0\n10\n20\n20\n0\n42\n$bulge\n" +
+            "0\nSEQEND\n0\nENDSEC\n0\nEOF\n"
+        val p = DxfParser.parse(dxf(1, "1"), "p").entities.filterIsInstance<PolyE>().first()
+        assertTrue(p.closed)
+        assertEquals(0.0, p.pts.minOf { it.y }, 1e-9)
+        assertEquals(10.0, p.pts.maxOf { it.y }, 0.05)
+        assertEquals(20.0, p.pts.maxOf { it.x }, 1e-9)
+        val n = DxfParser.parse(dxf(1, "-1"), "n").entities.filterIsInstance<PolyE>().first()
+        assertTrue(n.closed)
+        assertEquals(-10.0, n.pts.minOf { it.y }, 0.05)
+        assertEquals(0.0, n.pts.maxOf { it.y }, 1e-9)
+        val open = DxfParser.parse(dxf(0, "1"), "o").entities.filterIsInstance<PolyE>().first()
+        assertFalse(open.closed)
+        assertTrue(open.pts.all { it.y == 0.0 })
+        // داخل كتلة ثم INSERT: الانتفاخ يبقى
+        val blk = "0\nSECTION\n2\nBLOCKS\n0\nBLOCK\n8\n0\n2\nB1\n10\n0\n20\n0\n" +
+            "0\nPOLYLINE\n8\n0\n66\n1\n70\n1\n" +
+            "0\nVERTEX\n8\n0\n10\n0\n20\n0\n" +
+            "0\nVERTEX\n8\n0\n10\n20\n20\n0\n42\n1\n" +
+            "0\nSEQEND\n0\nENDBLK\n0\nENDSEC\n" +
+            "0\nSECTION\n2\nENTITIES\n0\nINSERT\n8\n0\n2\nB1\n10\n0\n20\n0\n0\nENDSEC\n0\nEOF\n"
+        val bp = DxfParser.parse(blk, "b").entities.filterIsInstance<PolyE>().first()
+        assertEquals(10.0, bp.pts.maxOf { it.y }, 0.05)
+        assertEquals(0.0, bp.pts.minOf { it.y }, 1e-9)
+    }
     @Test fun areaMath() { val pts=listOf(Pt(0.0,0.0),Pt(4.0,0.0),Pt(4.0,3.0),Pt(0.0,3.0))
         var a=0.0; for(i in pts.indices){val p=pts[i];val q=pts[(i+1)%pts.size];a+=p.x*q.y-q.x*p.y}
         assertEquals(12.0, kotlin.math.abs(a)/2, 1e-9) }

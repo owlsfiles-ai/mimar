@@ -275,22 +275,45 @@ object DxfParser {
         var polyRaw: Raw? = null
         var polyInBlock: String? = null
         val polyPts = ArrayList<Pt>()
+        val polyBulges = ArrayList<Double>()
+        fun addPolyVertex(c: Raw) {
+            val pt = c.pt(10, 20) ?: return
+            if (polyPts.size >= 1_000_000) return
+            polyPts.add(pt)
+            polyBulges.add(c.d(42, 0.0))
+        }
         fun flushPoly() {
             val r = polyRaw ?: return; polyRaw = null
             val inBlock = polyInBlock; polyInBlock = null
-            if (inBlock != null) {
+            // انتفاخ رؤوس POLYLINE القديمة (رمز 42) كان يُسقط فيُرسم القوس
+            // وترًا مستقيمًا. نحوّلها إلى LWPOLYLINE مكافئة فتمر بمسار القوس
+            // الدقيق نفسه. شبكات المضلعات وpolyface (70: 16/64) بلا أقواس.
+            val flags = r.int(70)
+            val mesh = (flags and 16) != 0 || (flags and 64) != 0
+            val hasBulge = !mesh && polyBulges.any { it != 0.0 && it.isFinite() }
+            if (inBlock != null || hasBulge) {
                 // POLYLINE داخل كتلة: تُخزن LWPOLYLINE مكافئة (كانت تُسقط سابقًا)
                 if (polyPts.size >= 2) {
                     val lw = Raw("LWPOLYLINE")
                     lw.add(8, r.layer()); if (r.has(62)) lw.add(62, r.int(62).toString())
-                    lw.add(70, if ((r.int(70) and 1) == 1) "1" else "0")
-                    for (pt in polyPts) { lw.add(10, pt.x.toString()); lw.add(20, pt.y.toString()) }
-                    if (blockPairs + lw.size <= MAX_BLOCK_PAIRS) {
-                        blockPairs += lw.size
-                        blocks.getOrPut(inBlock) { ArrayList() }.add(lw)
-                    } else skipped["LIMIT_BLOCKS"] = (skipped["LIMIT_BLOCKS"] ?: 0) + 1
+                    if (r.has(67)) lw.add(67, r.int(67).toString())
+                    lw.add(70, if ((flags and 1) == 1) "1" else "0")
+                    for (i in polyPts.indices) {
+                        val pt = polyPts[i]
+                        lw.add(10, pt.x.toString()); lw.add(20, pt.y.toString())
+                        val b = if (i < polyBulges.size) polyBulges[i] else 0.0
+                        if (!mesh && b != 0.0 && b.isFinite()) lw.add(42, b.toString())
+                    }
+                    if (inBlock != null) {
+                        if (blockPairs + lw.size <= MAX_BLOCK_PAIRS) {
+                            blockPairs += lw.size
+                            blocks.getOrPut(inBlock) { ArrayList() }.add(lw)
+                        } else skipped["LIMIT_BLOCKS"] = (skipped["LIMIT_BLOCKS"] ?: 0) + 1
+                    } else {
+                        emit(lw)
+                    }
                 }
-                polyPts.clear(); return
+                polyPts.clear(); polyBulges.clear(); return
             }
             if (polyPts.size >= 2) {
                 if (budget.points - polyPts.size < 0) {
@@ -303,7 +326,7 @@ object DxfParser {
                     maybeChunk()
                 }
             }
-            polyPts.clear()
+            polyPts.clear(); polyBulges.clear()
         }
         // جدول الطبقات أثناء TABLES
         var lname: String? = null; var lcolor = 7; var lflags = 0
@@ -318,7 +341,7 @@ object DxfParser {
             val c = cur ?: return; cur = null
             if (c.overflow) {
                 skipped["LIMIT_POINTS"] = (skipped["LIMIT_POINTS"] ?: 0) + 1
-                if (c.type == "POLYLINE") { polyRaw = null; polyPts.clear() }
+                if (c.type == "POLYLINE") { polyRaw = null; polyPts.clear(); polyBulges.clear() }
                 return
             }
             when {
@@ -327,7 +350,7 @@ object DxfParser {
                 section == "BLOCKS" && curBlock != null && c.type == "POLYLINE" -> {
                     flushPoly(); polyRaw = c; polyInBlock = curBlock }
                 section == "BLOCKS" && c.type == "VERTEX" && polyRaw != null ->
-                    c.pt(10, 20)?.let { if (polyPts.size < 1_000_000) polyPts.add(it) }
+                    addPolyVertex(c)
                 section == "BLOCKS" && c.type == "SEQEND" -> flushPoly()
                 section == "BLOCKS" && curBlock != null &&
                     c.type != "BLOCK" && c.type != "ENDBLK" -> {
@@ -342,7 +365,7 @@ object DxfParser {
                 section == "ENTITIES" -> {
                     if (c.type == "POLYLINE") { flushPoly(); polyRaw = c }
                     else if (c.type == "VERTEX" && polyRaw != null) {
-                        c.pt(10, 20)?.let { if (polyPts.size < 1_000_000) polyPts.add(it) }
+                        addPolyVertex(c)
                     } else if (c.type == "SEQEND") flushPoly()
                     else { flushPoly(); emit(c) }
                 }
