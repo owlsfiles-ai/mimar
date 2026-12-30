@@ -1054,7 +1054,7 @@ class MainActivity : Activity() {
             setPadding(dp(12f), dp(12f), dp(12f), dp(12f)); text = "X:    Y:" }
         fun refresh() { disp.text = "X: ${vals[0]}    Y: ${vals[1]}" }
         layout.addView(disp)
-        val xyBtns = ArrayList<TextView>()
+        val xyPaints = ArrayList<() -> Unit>()
         fun xyPill(label: String, i: Int): TextView {
             val b = TextView(this).apply { text = label; textSize = 16f; gravity = Gravity.CENTER
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -1065,8 +1065,8 @@ class MainActivity : Activity() {
                 b.background = ripple(if (sel) Theme.goldSoft else Theme.surface2, 14f,
                     if (sel) Theme.goldDeep else Theme.strokeSoft)
                 b.setTextColor(if (sel) Theme.gold else Theme.muted) }
-            b.setOnClickListener { target = i; xyBtns.forEach { it.tag?.let { f -> (f as () -> Unit)() } } }
-            b.tag = { paint() }; paint(); xyBtns.add(b); return b }
+            b.setOnClickListener { target = i; xyPaints.forEach { it() } }
+            paint(); xyPaints.add(::paint); return b }
         val rowXY = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         rowXY.addView(xyPill("X", 0)); rowXY.addView(xyPill("Y", 1))
         layout.addView(rowXY)
