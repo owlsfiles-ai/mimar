@@ -910,7 +910,8 @@ window.mimar.onLocale(loc=>{if(loc&&loc.toLowerCase().startsWith('ar')&&lang!=='
 document.addEventListener('dragover',e=>e.preventDefault());
 document.addEventListener('drop',async e=>{e.preventDefault();
   const f=e.dataTransfer.files[0];if(!f)return;
-  if(window.mimar.readPath&&f.path)handleResult(await window.mimar.readPath(f.path));
+  const droppedPath=(window.mimar.pathForFile&&window.mimar.pathForFile(f))||f.path||'';
+  if(window.mimar.readPath&&droppedPath)handleResult(await window.mimar.readPath(droppedPath));
   else openText(f.name,await f.text());});
 function baseName(){return(fileName||'mimar-drawing').replace(/\.[^.]+$/,'');}
 async function saveOut(name,data,isBinary,directPath){
